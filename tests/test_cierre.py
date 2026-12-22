@@ -110,3 +110,24 @@ class CierreTest(BaseFacturas):
         self.assertEqual(anual[titulos.index("Proveedores")], "100.00")
         self.assertEqual(anual[titulos.index("Resultado")], "72500.00")
         self.assertEqual(anual[titulos.index("Humberto (21%)")], "15225.00")
+
+
+class CopiarGastosTest(BaseFacturas):
+    def test_copia_solo_vacios_y_no_lo_de_arca(self):
+        con = sqlite3.connect(self.ruta)
+        ids = dict(con.execute("SELECT nombre, id FROM categorias_gasto"))
+        anterior = cierre.mes_vecino(MES, -1)
+        con.executemany("INSERT INTO gastos_mes (mes, categoria_id, importe) VALUES (?, ?, ?)", [
+            (anterior, ids["Sueldos"], 100000), (anterior, ids["Contador"], 50000),
+            (anterior, ids["Luz"], 30000), (MES, ids["Contador"], 60000)])
+        con.execute("INSERT INTO proveedores_arca (cuit, nombre, destino) VALUES ('30655116512', 'EDESUR', ?)",
+                    (f"cat:{ids['Luz']}",))
+        con.commit()
+        html = self.cli.post(f"/cierre/gastos/copiar?mes={MES}", follow_redirects=True).get_data(as_text=True)
+        self.assertIn("Se copiaron 1 gasto(s)", html)
+        self.assertIn("1 no se copiaron porque se cargan solos desde ARCA", html)
+        self.assertEqual(dict(con.execute("SELECT categoria_id, importe FROM gastos_mes WHERE mes = ?", (MES,))),
+                         {ids["Sueldos"]: 100000, ids["Contador"]: 60000})   # Contador no se pisa
+        html = self.cli.post(f"/cierre/gastos/copiar?mes={MES}", follow_redirects=True).get_data(as_text=True)
+        self.assertIn("No había nada para copiar", html)
+        con.close()

@@ -87,8 +87,11 @@
   </div>
   <div class="acciones">
     <button type="submit" class="boton">Guardar gastos</button>
+    <button type="submit" form="copiar-gastos" class="boton secundario"
+            title="Llena los casilleros vacíos con lo del mes anterior">Copiar del mes anterior</button>
     <span>Total gastos por categoría: <strong>{{ t.gastos_categorias|pesos }}</strong></span>
     <a href="{{ url_for('cierre.editar_categorias', mes=mes) }}">Agregar o cambiar categorías</a>
   </div>
 </form>
+<form method="post" action="{{ url_for('cierre.copiar_gastos', mes=mes) }}" id="copiar-gastos"></form>
 {% endblock %}

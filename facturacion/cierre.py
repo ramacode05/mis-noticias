@@ -150,6 +150,40 @@ def guardar_gastos():
     return volver(mes, "gastos")
 
 
+@bp.route("/gastos/copiar", methods=("POST",))
+def copiar_gastos():
+    """Copia los gastos del mes anterior en las categorías que este mes están vacías.
+
+    No copia las categorías que se cargan solas desde ARCA (Mis Comprobantes), para no contarlas
+    dos veces cuando se importe el mes.
+    """
+    mes = mes_de_pedido()
+    anterior = mes_vecino(mes, -1)
+    db = get_db()
+    desde_arca = {int(f["destino"][4:]) for f in db.execute(
+        "SELECT destino FROM proveedores_arca WHERE destino LIKE 'cat:%'")}
+    copiados = saltados = 0
+    for fila in db.execute(
+            "SELECT g.categoria_id, g.importe FROM gastos_mes g JOIN categorias_gasto c ON c.id = g.categoria_id "
+            "WHERE g.mes = ? AND c.activa = 1", (anterior,)).fetchall():
+        if fila["categoria_id"] in desde_arca:
+            saltados += 1
+            continue
+        cur = db.execute("INSERT OR IGNORE INTO gastos_mes (mes, categoria_id, importe) VALUES (?, ?, ?)",
+                         (mes, fila["categoria_id"], fila["importe"]))
+        copiados += cur.rowcount
+    db.commit()
+    if copiados:
+        mensaje = (f"Se copiaron {copiados} gasto(s) de {nombre_mes(anterior)}. Corregí los que cambiaron y "
+                   "tocá \"Guardar gastos\".")
+        if saltados:
+            mensaje += f" ({saltados} no se copiaron porque se cargan solos desde ARCA.)"
+        flash(mensaje, "ok")
+    else:
+        flash(f"No había nada para copiar de {nombre_mes(anterior)} (o ya estaba todo cargado).", "ok")
+    return volver(mes, "gastos")
+
+
 @bp.route("/efectivo", methods=("POST",))
 def guardar_efectivo():
     """El efectivo no facturado se carga una vez por mes: un solo importe (vacío = nada)."""

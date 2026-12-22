@@ -134,6 +134,8 @@ iniciar.bat             Abre el sistema en Windows
   para no contar dos veces) o "No cargar". La elección se recuerda por CUIT (`proveedores_arca`) y
   `comprobantes_importados` evita cargarlos dos veces. NC restan; moneda extranjera × tipo de cambio.
   Si se borra a mano una compra importada, no vuelve a aparecer al reimportar.
+- "Copiar del mes anterior" (gastos por categoría): copia solo en las categorías vacías del mes y
+  NO copia las que se cargan desde ARCA (destino cat:<id> en `proveedores_arca`), para no duplicar.
 - "Ver el año": planilla con los
   12 meses (categorías, totales, resultado, Humberto, beneficio) y descarga en Excel.
 

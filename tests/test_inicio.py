@@ -8,7 +8,7 @@ class InicioTest(BaseFacturas):
         self.assertIn("Todavía no hay facturas", html)
         self.assertIn("Modo prueba (sin ARCA)", html)
         self.assertIn("Todavía no está conectado ARCA", html)      # en "Para hacer"
-        self.assertIn('aria-current="page">\n            <span>Inicio</span>', html)
+        self.assertRegex(html, r'<a href="/" class="activo"\s+aria-current="page">')
 
     def test_con_facturas_y_menu_activo(self):
         self.confirmar()

@@ -1,5 +1,5 @@
 """Pantalla de Inicio (tablero) y el menú lateral organizado por zonas."""
-from datetime import date
+from datetime import date, datetime
 
 from flask import Blueprint, render_template, request
 
@@ -93,6 +93,12 @@ def menu():
             "nombre_empresa": nombre_empresa(), "iniciales": iniciales(), "modo_arca": modo_arca}
 
 
+def saludo(hora):
+    if 5 <= hora < 13:
+        return "Buen día"
+    return "Buenas tardes" if 13 <= hora < 20 else "Buenas noches"
+
+
 def fecha_larga(d):
     return f"{DIAS[d.weekday()].capitalize()} {d.day} de {MESES[d.month - 1].lower()} de {d.year}"
 
@@ -152,6 +158,23 @@ def tareas(hoy, pagos_para_revisar, reclamos_pendientes):
     return lista
 
 
+@bp.route("/favicon.svg", endpoint="favicon")
+def favicon():
+    """Ícono de la pestaña del navegador: las iniciales de la empresa."""
+    from flask import Response
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" '
+           'x2="1" y2="1"><stop offset="0" stop-color="#3d7fd1"/><stop offset="1" stop-color="#1f5fa8"/></linearGradient>'
+           '</defs><rect width="64" height="64" rx="15" fill="url(#g)"/><text x="32" y="42" font-family="Segoe UI,Arial,'
+           f'sans-serif" font-size="27" font-weight="700" fill="#fff" text-anchor="middle">{iniciales()}</text></svg>')
+    return Response(svg, mimetype="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
+
+
+@bp.route("/favicon.ico")
+def favicon_ico():
+    from flask import redirect, url_for
+    return redirect(url_for("inicio.favicon"))
+
+
 @bp.route("/")
 def ver():
     from . import pagos, reclamos
@@ -176,7 +199,7 @@ def ver():
         pendientes_pagos = 0
     reclamos_ctx = reclamos.aviso_en_menu()["reclamos_pendientes"]
     return render_template(
-        "inicio.html", hoy=fecha_larga(hoy), nombre_mes=f"{MESES[hoy.month - 1]} {hoy.year}", t=t,
+        "inicio.html", hoy=fecha_larga(hoy), saludo=saludo(datetime.now().hour), nombre_mes=f"{MESES[hoy.month - 1]} {hoy.year}", t=t,
         cobrado=cobrado[0], cantidad_cobros=cobrado[1], por_cobrar=por_cobrar,
         clientes_deben=len(saldos), vencido=sum(s["saldo"] for s in vencido), clientes_vencidos=len(vencido),
         ventas=ventas_por_mes(mes), ultimas=ultimas, cobradas=cobradas, anuladas=anuladas,

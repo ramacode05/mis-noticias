@@ -293,11 +293,11 @@ body.con-menu { display: grid; grid-template-columns: 236px 1fr; min-height: 100
 .con-menu main { max-width: 1140px; }
 
 /* ---- Inicio ------------------------------------------------------------------------- */
-.bienvenida { display: flex; justify-content: space-between; gap: 1.5rem; align-items: flex-start; flex-wrap: wrap; margin-bottom: .5rem; }
+.bienvenida { display: flex; flex-direction: column; gap: 1rem; margin-bottom: .5rem; }
 .bienvenida h1 { margin-bottom: .2rem; }
 .bienvenida .nota { margin: 0; }
-.accesos { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: .6rem; flex: 1; max-width: 760px; }
-.acceso { background: #fff; border: 1px solid var(--borde); border-radius: 8px; padding: .65rem .8rem; text-decoration: none;
+.accesos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.acceso { background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: .8rem 1rem; text-decoration: none;
           color: #222; display: flex; flex-direction: column; gap: .15rem; transition: border-color .15s, box-shadow .15s; }
 .acceso:hover { border-color: var(--primario); box-shadow: 0 2px 8px rgba(31,95,168,.12); }
 .acceso strong { color: var(--primario); font-size: .95rem; }
@@ -358,3 +358,77 @@ body.con-menu { display: grid; grid-template-columns: 236px 1fr; min-height: 100
   .lateral, .barra-superior { display: none !important; }
   body.con-menu { display: block; }
 }
+
+/* ---- Íconos ------------------------------------------------------------------------- */
+.item-texto { display: inline-flex; align-items: center; gap: .6rem; }
+.zonas .icono { flex: none; opacity: .75; transition: opacity .2s, transform .2s; }
+.zonas a:hover .icono, .zonas a.activo .icono { opacity: 1; }
+.zonas a:hover .icono { transform: scale(1.08); }
+.accesos .acceso { display: grid; grid-template-columns: auto 1fr; column-gap: .65rem; align-items: center; }
+.acceso .acceso-icono { grid-row: span 2; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
+                        background: #eaf1fb; color: var(--primario); transition: background .2s, color .2s, transform .25s; }
+.acceso .acceso-icono .icono { width: 20px; height: 20px; }
+.acceso:hover .acceso-icono { background: var(--primario); color: #fff; transform: rotate(-6deg) scale(1.05); }
+.aviso { display: flex; align-items: center; gap: .6rem; }
+.tilde { flex: none; }
+.todo-al-dia { display: flex; align-items: center; gap: .5rem; }
+
+/* ---- Movimiento ---------------------------------------------------------------------- */
+/* Cambio de página: fundido suave; el menú y la barra de arriba quedan quietos. */
+@view-transition { navigation: auto; }
+.lateral { view-transition-name: menu-lateral; }
+.barra-superior { view-transition-name: barra-superior; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+
+@keyframes aparecer { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .55); } 70% { box-shadow: 0 0 0 7px rgba(229, 72, 77, 0); }
+                    100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); } }
+@keyframes dibujar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes entrar-aviso { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes brillo { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+
+/* Contenido que entra escalonado */
+main > *, .accesos > *, .tarjetas-inicio > *, .tareas > li {
+  animation: aparecer .45s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--orden, 0) * 55ms);
+}
+.tarjetas-inicio > * { animation-delay: calc(120ms + var(--orden, 0) * 70ms); }
+.tareas > li { animation-delay: calc(300ms + var(--orden, 0) * 60ms); }
+
+/* Avisos: bajan y el tilde se dibuja */
+.aviso { animation: entrar-aviso .35s cubic-bezier(.2, .7, .2, 1) both; }
+.tilde circle, .tilde path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dibujar .5s ease-out forwards; }
+.tilde path { animation-delay: .35s; }
+
+/* Numeritos rojos del menú: laten para que no se pasen por alto */
+.zonas .contador { animation: latido 2.2s ease-out infinite; }
+
+/* Tarjetas, accesos y botones: se levantan un poco al pasar el mouse */
+.tarjeta-dato, .acceso, .panel { transition: transform .25s cubic-bezier(.2, .7, .2, 1), box-shadow .25s, border-color .2s; }
+.tarjeta-dato:hover, .acceso:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(22, 38, 61, .10); }
+.boton, button { transition: background .15s, transform .1s, box-shadow .15s; }
+.boton:active, button:active { transform: scale(.97); }
+.zonas a { transition: background .2s, color .2s, padding-left .2s; }
+.zonas a:hover:not(.activo) { padding-left: .85rem; }
+table tbody tr { transition: background .15s; }
+table tbody tr:hover { background: #f6f9fd; }
+.barra-superior .boton { background-image: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.25) 50%, transparent 65%);
+  background-size: 200% 100%; background-repeat: no-repeat; background-position: -200% 0; }
+.barra-superior .boton:hover { animation: brillo .9s ease; }
+
+/* Barras del gráfico: crecen desde abajo, una tras otra */
+.barra { height: 0; transition: height .9s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(250ms + var(--orden, 0) * 80ms); }
+body.listo .barra { height: var(--alto); }
+.barra-valor { opacity: 0; transition: opacity .4s; transition-delay: calc(900ms + var(--orden, 0) * 80ms); }
+body.listo .barra-valor { opacity: 1; }
+
+/* Si la PC pide menos movimiento, nada se mueve. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .barra { height: var(--alto); }
+  .barra-valor { opacity: 1; }
+  .tilde circle, .tilde path { stroke-dashoffset: 0; }
+}
+@media print {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+[id] { scroll-margin-top: 72px; }

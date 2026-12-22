@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% from "_iconos.html" import icono, tilde %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
 <div class="bienvenida">
   <div>
-    <h1>Buen día</h1>
+    <h1>{{ saludo }}</h1>
     <p class="nota">{{ hoy }}</p>
   </div>
   <div class="accesos">
-    <a class="acceso" href="{{ url_for('facturas.nueva') }}"><strong>Nueva factura</strong><span>Hacer una factura o repetir una</span></a>
-    <a class="acceso" href="{{ url_for('cobros.nuevo') }}"><strong>Registrar cobro</strong><span>Marcar facturas como cobradas</span></a>
-    <a class="acceso" href="{{ url_for('pagos.ver') }}"><strong>Pagos recibidos</strong><span>Mercado Pago y extracto del banco</span></a>
-    <a class="acceso" href="{{ url_for('cierre.ver') }}"><strong>Cierre de mes</strong><span>Ingresos, gastos y beneficio</span></a>
+    <a class="acceso" href="{{ url_for('facturas.nueva') }}"><span class="acceso-icono">{{ icono('facturas.nueva') }}</span><strong>Nueva factura</strong><span>Hacer una factura o repetir una</span></a>
+    <a class="acceso" href="{{ url_for('cobros.nuevo') }}"><span class="acceso-icono">{{ icono('cobros.nuevo') }}</span><strong>Registrar cobro</strong><span>Marcar facturas como cobradas</span></a>
+    <a class="acceso" href="{{ url_for('pagos.ver') }}"><span class="acceso-icono">{{ icono('pagos.ver') }}</span><strong>Pagos recibidos</strong><span>Mercado Pago y extracto del banco</span></a>
+    <a class="acceso" href="{{ url_for('cierre.ver') }}"><span class="acceso-icono">{{ icono('cierre.ver') }}</span><strong>Cierre de mes</strong><span>Ingresos, gastos y beneficio</span></a>
   </div>
 </div>
 
@@ -18,22 +19,22 @@
 <div class="tarjetas-inicio">
   <a class="tarjeta-dato" href="{{ url_for('resumen.ver') }}">
     <span class="dato-titulo">Facturado</span>
-    <span class="dato-valor">{{ t.ventas|pesos }}</span>
+    <span class="dato-valor" data-contar="{{ t.ventas }}">{{ t.ventas|pesos }}</span>
     <span class="dato-pie">{{ t.facturas }} factura(s){% if t.notas_credito %}, {{ t.notas_credito }} nota(s) de crédito{% endif %}{% if t.hay_prueba %} · incluye de prueba{% endif %}</span>
   </a>
   <a class="tarjeta-dato" href="{{ url_for('cobros.lista') }}">
     <span class="dato-titulo">Cobrado</span>
-    <span class="dato-valor">{{ cobrado|pesos }}</span>
+    <span class="dato-valor" data-contar="{{ cobrado }}">{{ cobrado|pesos }}</span>
     <span class="dato-pie">{{ cantidad_cobros }} cobro(s) en el mes</span>
   </a>
   <a class="tarjeta-dato" href="{{ url_for('cuentas.lista') }}">
     <span class="dato-titulo">Por cobrar</span>
-    <span class="dato-valor">{{ por_cobrar|pesos }}</span>
+    <span class="dato-valor" data-contar="{{ por_cobrar }}">{{ por_cobrar|pesos }}</span>
     <span class="dato-pie">{{ clientes_deben }} cliente(s) con saldo</span>
   </a>
   <a class="tarjeta-dato {{ 'alerta' if vencido else '' }}" href="{{ url_for('reclamos.ver') }}">
     <span class="dato-titulo">Deuda de más de 30 días</span>
-    <span class="dato-valor">{{ vencido|pesos }}</span>
+    <span class="dato-valor" data-contar="{{ vencido }}">{{ vencido|pesos }}</span>
     <span class="dato-pie">{% if clientes_vencidos %}⚠ {{ clientes_vencidos }} cliente(s) atrasado(s){% else %}✔ Nadie atrasado{% endif %}</span>
   </a>
 </div>
@@ -51,7 +52,7 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="todo-al-dia">✔ Todo al día. No hay nada pendiente.</p>
+    <p class="todo-al-dia">{{ tilde() }} Todo al día. No hay nada pendiente.</p>
     {% endif %}
   </section>
 
@@ -61,7 +62,7 @@
       {% for v in ventas %}
       <div class="barra-mes{{ ' actual' if loop.last else '' }}" title="{{ v.nombre_largo|capitalize }}: {{ v.total|pesos }}">
         <span class="barra-valor">{% if loop.last or v.alto == 100 %}{{ v.corto }}{% endif %}</span>
-        <span class="barra" style="height: {{ v.alto }}%"></span>
+        <span class="barra" style="--alto: {{ v.alto }}%"></span>
         <span class="barra-nombre">{{ v.nombre }}</span>
       </div>
       {% endfor %}

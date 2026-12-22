@@ -1,10 +1,11 @@
-<!doctype html>
+{% from "_iconos.html" import icono, tilde %}<!doctype html>
 <html lang="es-AR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}{{ item_activo or 'Inicio' }}{% endblock %} · {{ nombre_empresa }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  <link rel="icon" href="{{ url_for('inicio.favicon') }}" type="image/svg+xml">
 </head>
 <body class="con-menu">
   <aside class="lateral">
@@ -20,7 +21,7 @@
           {% set cantidad = (pagos_para_revisar if aviso == 'pagos_para_revisar' else reclamos_pendientes if aviso == 'reclamos_pendientes' else 0) %}
           <a href="{{ url_for(destino) }}" class="{{ 'activo' if item_activo == texto else '' }}{{ ' destacado' if destino == 'facturas.nueva' else '' }}"
              {% if item_activo == texto %}aria-current="page"{% endif %}>
-            <span>{{ texto }}</span>
+            <span class="item-texto">{{ icono(destino) }}{{ texto }}</span>
             {% if cantidad %}<span class="contador" title="{{ 'Pagos recibidos para revisar' if aviso == 'pagos_para_revisar' else 'Clientes para reclamar' }}">{{ cantidad }}</span>{% endif %}
           </a>
         {% endfor %}
@@ -43,10 +44,11 @@
     </div>
     <main>
       {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
-        <div class="aviso {{ categoria }}">{{ mensaje }}</div>
+        <div class="aviso {{ categoria }}">{% if categoria == 'ok' %}{{ tilde() }}{% endif %}<span>{{ mensaje }}</span></div>
       {% endfor %}
       {% block contenido %}{% endblock %}
     </main>
   </div>
+  <script src="{{ url_for('static', filename='animaciones.js') }}"></script>
 </body>
 </html>

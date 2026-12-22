@@ -194,6 +194,11 @@ iniciar.bat             Abre el sistema en Windows
 - Menú lateral por zonas con la marca de la empresa (iniciales + nombre de `EMISOR`, sin "SH"),
   barra superior con "Zona › Página" y botón "+ Nueva factura", y abajo el modo (ARCA conectado /
   homologación / modo prueba) y "Cerrar sistema". En pantallas angostas el menú pasa arriba.
+- Movimiento (pedido del usuario, "como páginas novedosas", con sentido): entrada escalonada del contenido,
+  transición entre páginas (`@view-transition`), números que cuentan y barras que crecen en Inicio
+  (`static/animaciones.js`), tarjetas que se levantan al pasar el mouse, contadores rojos que laten,
+  tilde que se dibuja en los avisos OK, íconos SVG propios (`templates/_iconos.html`) y favicon con las
+  iniciales. Todo se apaga con "reducir movimiento" de Windows y al imprimir. Sin librerías.
 - Para venderlo faltaría: datos de la empresa editables (hoy en emisor.py), usuarios con clave,
   sacar lo propio de esta empresa (Humberto 21%, categorías) a configuración.
 

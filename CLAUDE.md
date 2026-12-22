@@ -18,6 +18,8 @@
 - **Pedir confirmación antes de instalar cualquier cosa.**
 - Al terminar cada parte, explicar **cómo probarla** paso a paso.
 - Todo el texto visible en la app y los mensajes van en castellano (Argentina).
+- Antes de cada tarea que tarde (comandos largos, pruebas, videos, cambios grandes), **avisar un tiempo
+  estimado** ("esto tarda unos 2 minutos"): la app solo muestra el tiempo que ya pasó.
 
 ## Tecnología
 

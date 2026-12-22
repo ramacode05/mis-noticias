@@ -11,7 +11,7 @@ import threading
 import time
 import webbrowser
 
-from facturacion import candado, copias
+from facturacion import candado, copias, mercadopago
 
 DIRECCION = "http://127.0.0.1:5000"
 CARPETA = os.path.dirname(os.path.abspath(__file__))
@@ -115,4 +115,6 @@ if __name__ == "__main__":
     print(f"Sistema funcionando en {DIRECCION}")
     print("Para cerrarlo, usá el botón \"Cerrar sistema\" en la página (o cerrá esta ventana).")
     threading.Thread(target=abrir_navegador_cuando_este_listo, daemon=True).start()
+    # Mientras está abierto, revisa solo si entraron pagos por Mercado Pago (si está conectado).
+    threading.Thread(target=mercadopago.revisar_cada_tanto, args=(app, threading.Event()), daemon=True).start()
     app.run(host="127.0.0.1", port=5000, debug=False)

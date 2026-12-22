@@ -53,6 +53,10 @@ facturacion/            Código de la aplicación
   emisor.py             Datos de la empresa que emite (razón social, CUIT, IIBB, inicio de actividades)
   pdf.py                PDF de la factura con el diseño de ARCA (ReportLab) y QR de ARCA
   cobros.py             Cobros (por el total de una o varias facturas del cliente)
+  pagos.py              Pagos recibidos (Mercado Pago y extracto del banco): propone a qué facturas
+                        corresponde cada pago y lo convierte en cobro con un clic
+  mercadopago.py        API de Mercado Pago (solo lectura de pagos) con urllib; revisión automática
+  extracto.py           Lee el extracto bancario (.xlsx, CSV o tabla HTML) y saca los créditos
   cuentas.py            Cuentas corrientes: saldos de todos los clientes y movimientos de cada uno
   cierre.py             Cierre de mes: ingresos (facturas + efectivo) contra gastos (proveedores +
                         categorías), Humberto 21% y beneficio; planilla anual y Excel
@@ -124,6 +128,24 @@ iniciar.bat             Abre el sistema en Windows
   **Humberto = siempre 21% del resultado**; Beneficio = resultado - Humberto.
 - "Ver el año": planilla con los
   12 meses (categorías, totales, resultado, Humberto, beneficio) y descarga en Excel.
+
+## Cobros automáticos (pedido del usuario: "tener baja participación en la administración")
+
+- Menú Cobros → "Pagos recibidos" (`/pagos/`). El menú muestra un contador rojo con los pendientes.
+- Mercado Pago: el usuario carga el Access Token de producción (APP_USR-..., guardado en
+  `configuracion`: mp_token, mp_usuario, mp_cuenta, mp_ultima_revision). Se revisa solo cada 30 min
+  mientras el sistema está abierto (hilo en iniciar.py) y al entrar a la pantalla. Primera vez: 30
+  días; después desde la última revisión menos 3 días. Ignora pagos no aprobados y los que hizo la
+  propia cuenta.
+- Banco (Santander; los mails de aviso no llegan siempre, por eso no se usan): el usuario sube el
+  extracto. El .xls viejo no se lee (se pide guardarlo como .xlsx). Huella por renglón para no
+  repetir si se sube dos veces. **Falta ver un extracto real de Santander** para ajustar columnas.
+- Tabla `pagos_recibidos` (pendiente/cobrado/ignorado). Propuesta: CUIT (o DNI) del cliente →
+  nombre del cliente en el detalle → solo importe (única factura/cliente con ese importe). Facturas:
+  una justa, todas las del cliente, o combinación de 2 a 4. "Confirmar todos" solo confirma los que
+  suman justo y NO coinciden solo por importe. Si el importe difiere (ej. retenciones), se puede
+  confirmar igual y queda anotada la diferencia en observaciones. Borrar el cobro devuelve el pago
+  a pendiente. Medio de cobro nuevo: "Mercado Pago".
 
 ## Mejoras propuestas para más adelante
 

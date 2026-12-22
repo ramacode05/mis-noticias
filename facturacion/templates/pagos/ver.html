@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block titulo %}Pagos recibidos{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Pagos recibidos</h1>
+  <a class="boton secundario" href="{{ url_for('cobros.lista') }}">Ver cobros registrados</a>
+</div>
+<p class="nota">Lo que entró por Mercado Pago o figura en el extracto del banco. El sistema propone a qué
+  facturas corresponde cada pago; vos lo confirmás y queda registrado el cobro.</p>
+
+<div class="pagos-origenes">
+  <section class="formulario" id="mercadopago">
+    <h3>Mercado Pago</h3>
+    {% if mp_configurado %}
+      <p>Conectado{% if mp_cuenta %} a <strong>{{ mp_cuenta }}</strong>{% endif %}. Se revisa solo cada 30
+        minutos mientras el sistema está abierto.
+        {% if mp_ultima %}<br><small>Última revisión: {{ mp_ultima[:10]|fecha }} {{ mp_ultima[11:16] }}</small>{% endif %}</p>
+      <div class="acciones">
+        <form method="post" action="{{ url_for('pagos.revisar_mp') }}"><button type="submit">Revisar ahora</button></form>
+        <details><summary>Cambiar o quitar la clave</summary>
+          <form method="post" action="{{ url_for('pagos.configurar_mp') }}">
+            <label>Clave de acceso nueva <input type="password" name="token" autocomplete="off" placeholder="APP_USR-..."></label>
+            <div class="acciones"><button type="submit">Guardar</button>
+              <button type="submit" name="quitar" value="1" class="quitar" onclick="return confirm('¿Desconectar Mercado Pago?');">Quitar conexión</button></div>
+          </form>
+        </details>
+      </div>
+    {% else %}
+      <details>
+        <summary><strong>Conectar Mercado Pago</strong> (una sola vez)</summary>
+        <ol class="pasos">
+          <li>Entrá a <strong>mercadopago.com.ar/developers</strong> con la cuenta de Mercado Pago donde cobran.</li>
+          <li>Arriba a la derecha tocá <strong>"Tus integraciones"</strong> → <strong>"Crear aplicación"</strong>. Nombre: <code>facturacion</code>. Si pregunta qué solución vas a integrar, elegí <strong>"Pagos online"</strong> y aceptá.</li>
+          <li>Adentro de la aplicación, en el menú de la izquierda: <strong>"Credenciales de producción"</strong>.</li>
+          <li>Copiá el <strong>Access Token</strong> (empieza con <code>APP_USR-</code>) y pegalo acá abajo.</li>
+        </ol>
+        <p class="nota">Esta clave solo permite <strong>ver</strong> los pagos, no mover plata. No se la pases a nadie.</p>
+      </details>
+      <form method="post" action="{{ url_for('pagos.configurar_mp') }}">
+        <label>Clave de acceso (Access Token) <input type="password" name="token" autocomplete="off" placeholder="APP_USR-..."></label>
+        <button type="submit">Conectar</button>
+      </form>
+    {% endif %}
+  </section>
+
+  <section class="formulario">
+    <h3>Extracto del banco</h3>
+    <p class="nota">Bajá del homebanking de Santander los movimientos de la cuenta en <strong>Excel</strong> y subilo
+      acá. Se toman solo los créditos (la plata que entró). Si subís dos veces el mismo período, no se repite nada.</p>
+    <form method="post" action="{{ url_for('pagos.subir_extracto') }}" enctype="multipart/form-data">
+      <label>Archivo del extracto <input type="file" name="archivo" accept=".xlsx,.xls,.csv,.txt,.htm,.html" required></label>
+      <button type="submit">Subir extracto</button>
+    </form>
+  </section>
+</div>
+
+<div class="encabezado" id="pagos">
+  <h2>Para revisar ({{ filas|length }})</h2>
+  {% if seguros %}
+  <form method="post" action="{{ url_for('pagos.confirmar_todos') }}"
+        onsubmit="return confirm('Se van a registrar {{ seguros }} cobro(s) que coinciden justo (cliente e importe). ¿Seguir?');">
+    <button type="submit">Confirmar los {{ seguros }} que coinciden justo</button>
+  </form>
+  {% endif %}
+</div>
+
+{% for fila in filas %}{% set p = fila.pago %}
+<div class="pago {{ 'pago-seguro' if fila.seguro }}" id="pago-{{ p.id }}">
+  <div class="pago-datos">
+    <span class="origen origen-{{ p.origen }}">{{ ORIGENES[p.origen] }}</span>
+    <strong class="pago-importe">{{ p.importe|pesos }}</strong>
+    <div>{{ p.fecha|fecha }}{% if p.nombre %} — <strong>{{ p.nombre }}</strong>{% endif %}
+      {% if p.documento %}<small>(doc. {{ p.documento }})</small>{% endif %}</div>
+    {% if p.detalle %}<div class="nota">{{ p.detalle }}</div>{% endif %}
+  </div>
+  <div class="pago-propuesta">
+    {% if fila.cliente %}
+      <form method="post" action="{{ url_for('pagos.confirmar', id=p.id) }}" class="confirmar-pago">
+        <input type="hidden" name="cliente" value="{{ fila.cliente.id }}">
+        <input type="hidden" name="seguir" value="1">
+        <div><strong>{{ fila.cliente.razon_social }}</strong> <small class="motivo">({{ fila.motivo }})</small></div>
+        {% if fila.facturas %}
+        <table class="tabla-chica">
+          {% for f in fila.facturas %}
+          <tr><td><label class="check"><input type="checkbox" name="factura" value="{{ f.id }}" data-total="{{ f.total }}"
+                {% if f.id in fila.propuestas %}checked{% endif %}> {{ f|nombre_cbte }} {{ f|nro_cbte }}</label></td>
+              <td>{{ f.fecha|fecha }}</td><td class="num">{{ f.total|pesos }}</td></tr>
+          {% endfor %}
+        </table>
+        <div class="acciones">
+          <button type="submit">Confirmar cobro</button>
+          <span class="suma" data-importe="{{ p.importe }}"></span>
+        </div>
+        {% else %}
+        <p class="nota">Este cliente no tiene facturas pendientes.</p>
+        {% endif %}
+      </form>
+    {% else %}
+      <p class="nota">No encontré a qué cliente corresponde. Elegilo:</p>
+    {% endif %}
+    <div class="acciones pago-otras">
+      <form method="post" action="{{ url_for('pagos.elegir_cliente', id=p.id) }}" class="en-linea">
+        <select name="cliente" onchange="this.form.submit()">
+          <option value="">{{ 'Es de otro cliente…' if fila.cliente else 'Elegir cliente…' }}</option>
+          {% for c in con_pendientes %}<option value="{{ c.id }}">{{ c.razon_social }}</option>{% endfor %}
+        </select>
+      </form>
+      <form method="post" action="{{ url_for('pagos.ignorar', id=p.id) }}">
+        <button type="submit" class="boton secundario" title="Por ejemplo: una transferencia entre cuentas propias">No es cobro de facturas</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% else %}
+<p class="vacio">No hay pagos para revisar.</p>
+{% endfor %}
+
+{% if hechos %}
+<details class="pagos-hechos">
+  <summary>Últimos pagos ya revisados</summary>
+  <table>
+    <thead><tr><th>Fecha</th><th>Origen</th><th>Detalle</th><th class="num">Importe</th><th>Qué se hizo</th></tr></thead>
+    {% for h in hechos %}
+    <tr><td>{{ h.fecha|fecha }}</td><td>{{ ORIGENES[h.origen] }}</td><td>{{ h.nombre or h.detalle }}</td>
+      <td class="num">{{ h.importe|pesos }}</td>
+      <td>{% if h.estado == 'cobrado' %}{% if h.cobro_id %}<a href="{{ url_for('cobros.ver', id=h.cobro_id) }}">Cobro de {{ h.razon_social }}</a>{% else %}Cobrado{% endif %}
+          {% else %}No es cobro de facturas
+          <form method="post" action="{{ url_for('pagos.reabrir', id=h.id) }}" class="en-linea"><button class="quitar">Volver a revisar</button></form>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</details>
+{% endif %}
+
+<script>
+// Muestra cuánto suman las facturas marcadas comparado con lo que se recibió.
+document.querySelectorAll('.confirmar-pago').forEach(function (form) {
+  var suma = form.querySelector('.suma');
+  if (!suma) return;
+  function pesos(c) { return '$ ' + (c / 100).toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+  function actualizar() {
+    var total = 0;
+    form.querySelectorAll('input[name=factura]:checked').forEach(function (c) { total += +c.dataset.total; });
+    var recibido = +suma.dataset.importe;
+    if (!total) { suma.textContent = 'Marcá las facturas que paga.'; suma.className = 'suma'; }
+    else if (total === recibido) { suma.textContent = '✓ Suma justo lo recibido'; suma.className = 'suma justo'; }
+    else { suma.textContent = 'Marcadas: ' + pesos(total) + ' — diferencia ' + pesos(recibido - total); suma.className = 'suma distinto'; }
+  }
+  form.addEventListener('change', actualizar);
+  form.addEventListener('submit', function (e) {
+    var total = 0;
+    form.querySelectorAll('input[name=factura]:checked').forEach(function (c) { total += +c.dataset.total; });
+    if (total && total !== +suma.dataset.importe &&
+        !confirm('Lo marcado no suma lo mismo que lo recibido. ¿Registrar el cobro igual? (se anota la diferencia)')) e.preventDefault();
+  });
+  actualizar();
+});
+</script>
+{% endblock %}

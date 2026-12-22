@@ -9,7 +9,7 @@ from .db import get_db
 
 bp = Blueprint("cobros", __name__, url_prefix="/cobros")
 
-MEDIOS = ["Transferencia", "Efectivo", "Cheque", "E-cheq", "Depósito", "Otro"]
+MEDIOS = ["Transferencia", "Mercado Pago", "Efectivo", "Cheque", "E-cheq", "Depósito", "Otro"]
 
 
 def facturas_pendientes(cliente_id):
@@ -128,6 +128,8 @@ def eliminar(id):
     cobro = db.execute("SELECT * FROM cobros WHERE id = ?", (id,)).fetchone()
     if cobro is None:
         abort(404)
+    # Si vino de un pago recibido (Mercado Pago o banco), ese pago vuelve a quedar para revisar.
+    db.execute("UPDATE pagos_recibidos SET estado = 'pendiente', cobro_id = NULL WHERE cobro_id = ?", (id,))
     db.execute("DELETE FROM cobro_facturas WHERE cobro_id = ?", (id,))
     db.execute("DELETE FROM cobros WHERE id = ?", (id,))
     db.commit()

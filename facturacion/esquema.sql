@@ -159,3 +159,23 @@ CREATE TABLE IF NOT EXISTS gastos_mes (
     importe         INTEGER NOT NULL,
     PRIMARY KEY (mes, categoria_id)
 );
+
+-- ===== Pagos recibidos (Mercado Pago y extracto del banco) para convertir en cobros =====
+-- Cada pago que entra queda "pendiente" hasta que el usuario lo confirma como cobro de una o
+-- varias facturas ("cobrado") o dice que no es un cobro de facturas ("ignorado").
+CREATE TABLE IF NOT EXISTS pagos_recibidos (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    origen          TEXT NOT NULL CHECK (origen IN ('mercadopago', 'banco')),
+    externo         TEXT NOT NULL,              -- número de operación (o huella del renglón del extracto)
+    fecha           TEXT NOT NULL,              -- AAAA-MM-DD
+    importe         INTEGER NOT NULL,           -- en centavos
+    nombre          TEXT NOT NULL DEFAULT '',   -- quién pagó (si se sabe)
+    documento       TEXT NOT NULL DEFAULT '',   -- CUIT o DNI de quien pagó, solo dígitos (si se sabe)
+    detalle         TEXT NOT NULL DEFAULT '',
+    estado          TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'cobrado', 'ignorado')),
+    cliente_id      INTEGER REFERENCES clientes (id),   -- cliente elegido a mano
+    cobro_id        INTEGER REFERENCES cobros (id) ON DELETE SET NULL,
+    creado          TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (origen, externo)
+);
+CREATE INDEX IF NOT EXISTS pagos_recibidos_estado ON pagos_recibidos (estado);

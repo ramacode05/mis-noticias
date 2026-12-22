@@ -214,3 +214,26 @@ form.en-linea { display: inline; }
 .planilla-anual thead .col-verde { background: #43a047; }
 .planilla-anual .col-violeta { background: #f3e9f8; }
 .planilla-anual thead .col-violeta { background: #8e44ad; }
+
+/* Pagos recibidos (Mercado Pago y extracto del banco) */
+.contador { display: inline-block; min-width: 1.3rem; padding: 0 .35rem; border-radius: 10px; background: #e53935; color: #fff; font-size: .8rem; font-weight: bold; text-align: center; }
+.pagos-origenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.pagos-origenes .formulario { max-width: none; }
+.pagos-origenes h3 { margin-top: 0; }
+.pasos li { margin-bottom: .4rem; }
+.pago { display: grid; grid-template-columns: minmax(14rem, 1fr) 2fr; gap: 1rem; background: #fff; border-radius: 6px; padding: 1rem; margin-bottom: .8rem; border-left: 5px solid #9fb3cc; }
+.pago.pago-seguro { border-left-color: #43a047; }
+.pago-importe { display: block; font-size: 1.3rem; margin: .3rem 0; }
+.origen { display: inline-block; font-size: .75rem; font-weight: bold; border-radius: 3px; padding: 0 .4rem; }
+.origen-mercadopago { background: #e3f2fd; color: #0b5cad; border: 1px solid #90caf9; }
+.origen-banco { background: #fdecea; color: #a01818; border: 1px solid #ef9a9a; }
+.motivo { color: #555; }
+.pago .tabla-chica input[type=checkbox] { width: auto; }
+.pago-otras { margin-top: .6rem; flex-wrap: wrap; }
+.pago-otras select { padding: .4rem; font-size: 14px; border: 1px solid #bbb; border-radius: 4px; max-width: 18rem; }
+.suma { font-size: .9rem; }
+.suma.justo { color: #1d5e2b; font-weight: bold; }
+.suma.distinto { color: #b42318; font-weight: bold; }
+.pagos-hechos { margin-top: 1.5rem; }
+.pagos-hechos summary { cursor: pointer; margin-bottom: .5rem; }
+@media (max-width: 700px) { .pago { grid-template-columns: 1fr; } }

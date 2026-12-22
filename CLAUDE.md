@@ -57,13 +57,14 @@ facturacion/            Código de la aplicación
                         corresponde cada pago y lo convierte en cobro con un clic
   mercadopago.py        API de Mercado Pago (solo lectura de pagos) con urllib; revisión automática
   reclamos.py           Reclamos de deuda por mail (lista para aprobar o "mandar solos" una vez por día)
-  fondo.py              Tareas de fondo mientras está abierto (Mercado Pago cada 30 min, reclamos)
+  fondo.py              Tareas de fondo mientras está abierto (Mercado Pago cada 30 min, reclamos,
+                        resumen al contador)
   extracto.py           Lee el extracto bancario (.xlsx, CSV, tabla HTML o .zip) y saca los créditos
   recibidos.py          Lee "Mis Comprobantes → Recibidos" de ARCA (Excel/CSV/zip) para el cierre
   cuentas.py            Cuentas corrientes: saldos de todos los clientes y movimientos de cada uno
   cierre.py             Cierre de mes: ingresos (facturas + efectivo) contra gastos (proveedores +
                         categorías), Humberto 21% y beneficio; planilla anual y Excel
-  resumen.py            Resumen mensual (ventas, cobros, detalle) y descarga en Excel
+  resumen.py            Resumen mensual (ventas, cobros, detalle) y descarga en Excel y envío al contador
   excel.py              Arma archivos .xlsx con la biblioteca estándar de Python (zip + XML)
   arca.py               Cliente de ARCA: clave/CSR/certificado, WSAA (ticket, se reusa 12 h) y WSFEv1
                         (último autorizado, FECAESolicitar, FECompConsultar), SOAP con urllib
@@ -167,6 +168,13 @@ iniciar.bat             Abre el sistema en Windows
   texto editable ({facturas} {total} {cliente} {empresa}). No se repite al mismo cliente antes de
   `reclamo_cada` (15) días (los envíos fallidos no cuentan). "Mandar solos" (`reclamo_automatico`):
   una vez por día desde las 9 (`fondo.py`). Historial en la tabla `reclamos`.
+
+## Resumen al contador (pedido del usuario)
+
+- En "Resumen mensual", sección "Mandar al contador": manda por Gmail el mismo Excel del resumen
+  (ventas, NC y cobros; NO el cierre de mes). Config: contador_mail, contador_automatico,
+  contador_dia (5); se anota `contador_enviado_<AAAA-MM>`. "Mandarlo solo": desde ese día manda el mes
+  anterior una sola vez, solo si tiene facturas reales (prueba = 0); lo hace `fondo.py` desde las 9.
 
 ## Mejoras propuestas para más adelante
 

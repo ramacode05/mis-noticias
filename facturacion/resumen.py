@@ -1,8 +1,8 @@
 """Resumen mensual: ventas por tipo de comprobante (neto, IVA, total), detalle de los
 comprobantes (como un libro IVA Ventas) y cobros del mes. Se puede bajar en Excel."""
-from datetime import date
+from datetime import date, datetime, timedelta
 
-from flask import Blueprint, Response, render_template, request
+from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
 
 from .db import get_db
 from .excel import Negrita, Pesos, libro
@@ -62,13 +62,21 @@ def documento(c):
 @bp.route("/")
 def ver():
     mes = mes_elegido()
+    from . import mail
     return render_template("resumen.html", mes=mes, nombre_mes=nombre_mes(mes), d=datos_del_mes(mes),
-                           NOMBRE_CBTE=NOMBRE_CBTE, documento=documento)
+                           NOMBRE_CBTE=NOMBRE_CBTE, documento=documento, contador=config_contador(),
+                           enviado=enviado(mes), mail_configurado=mail.configurado())
 
 
 @bp.route("/excel")
 def excel():
     mes = mes_elegido()
+    return Response(excel_del_mes(mes), mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="resumen_{mes}.xlsx"'})
+
+
+def excel_del_mes(mes):
+    """El .xlsx del resumen (hojas Resumen, Comprobantes y Cobros)."""
     d = datos_del_mes(mes)
     titulo = f"Resumen de {nombre_mes(mes)}"
 
@@ -100,6 +108,89 @@ def excel():
         cobros.append([date.fromisoformat(c["fecha"]).strftime("%d/%m/%Y"), c["razon_social"],
                        c["medio"], c["referencia"], Pesos(c["total"])])
 
-    datos = libro([("Resumen", resumen), ("Comprobantes", comprobantes), ("Cobros", cobros)])
-    return Response(datos, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="resumen_{mes}.xlsx"'})
+    return libro([("Resumen", resumen), ("Comprobantes", comprobantes), ("Cobros", cobros)])
+
+
+# --- Mandar el resumen al contador ------------------------------------------------------
+# Configuración (tabla `configuracion`): contador_mail, contador_automatico, contador_dia y
+# contador_enviado_<AAAA-MM> (cuándo se mandó ese mes).
+
+DIA_CONTADOR = 5
+
+
+def config_contador():
+    from . import mail
+    return {"para": mail.leer("contador_mail"), "automatico": bool(mail.leer("contador_automatico")),
+            "dia": int(mail.leer("contador_dia") or DIA_CONTADOR)}
+
+
+def enviado(mes):
+    from . import mail
+    return mail.leer(f"contador_enviado_{mes}")
+
+
+def mandar_al_contador(mes):
+    """Manda el Excel del mes al contador. Lanza mail.ErrorMail si no se puede."""
+    from . import mail
+    from .emisor import EMISOR
+
+    para = [d for d in mail.direcciones(config_contador()["para"]) if mail.mail_valido(d)]
+    if not para:
+        raise mail.ErrorMail("Falta cargar el email del contador.")
+    nombre = nombre_mes(mes)
+    texto = (f"Buenos días,\n\nTe adjunto el resumen de {nombre} de {EMISOR['nombre_fantasia']}: "
+             f"ventas (facturas y notas de crédito, como libro IVA Ventas) y cobros del mes.\n\nSaludos.")
+    mail.enviar(para, f"Resumen de {nombre} - {EMISOR['nombre_fantasia']}", texto,
+                adjuntos=[(excel_del_mes(mes), f"resumen_{mes}.xlsx")])
+    mail.guardar(f"contador_enviado_{mes}", datetime.now().strftime("%Y-%m-%d %H:%M"))
+    return ", ".join(para)
+
+
+def contador_automatico(hoy=None):
+    """Si está activado, a partir del día elegido manda el mes anterior (una sola vez).
+
+    Solo si ese mes tiene comprobantes reales: los de prueba no se le mandan al contador.
+    """
+    hoy = hoy or date.today()
+    c = config_contador()
+    if not c["automatico"] or not c["para"] or hoy.day < c["dia"]:
+        return False
+    anterior = (hoy.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    if enviado(anterior):
+        return False
+    reales = get_db().execute("SELECT COUNT(*) FROM facturas WHERE substr(fecha, 1, 7) = ? AND prueba = 0",
+                              (anterior,)).fetchone()[0]
+    if not reales:
+        return False
+    mandar_al_contador(anterior)
+    return True
+
+
+@bp.route("/contador", methods=("POST",))
+def configurar_contador():
+    from . import mail
+    mes = request.form.get("mes") or ""
+    para = (request.form.get("para") or "").strip()
+    dia = request.form.get("dia", type=int)
+    if para and not all(mail.mail_valido(d) for d in mail.direcciones(para)):
+        flash("El email del contador no parece válido.", "error")
+    elif not dia or not 1 <= dia <= 28:
+        flash("El día tiene que ser un número entre 1 y 28.", "error")
+    else:
+        mail.guardar("contador_mail", ", ".join(mail.direcciones(para)))
+        mail.guardar("contador_automatico", "1" if request.form.get("automatico") else "")
+        mail.guardar("contador_dia", str(dia))
+        flash("Datos del contador guardados.", "ok")
+    return redirect(url_for("resumen.ver", mes=mes or None, _anchor="contador"))
+
+
+@bp.route("/contador/enviar", methods=("POST",))
+def enviar_al_contador():
+    from . import mail
+    mes = mes_elegido()
+    try:
+        para = mandar_al_contador(mes)
+        flash(f"Resumen de {nombre_mes(mes)} mandado a {para}.", "ok")
+    except mail.ErrorMail as error:
+        flash(str(error), "error")
+    return redirect(url_for("resumen.ver", mes=mes, _anchor="contador"))

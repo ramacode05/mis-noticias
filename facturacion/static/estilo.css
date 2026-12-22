@@ -245,3 +245,6 @@ form.en-linea { display: inline; }
 header { gap: 1.2rem; }
 header nav a { margin-right: .7rem; white-space: nowrap; }
 header .cerrar-sistema button { white-space: nowrap; }
+.contador-config { margin-top: 1rem; }
+.formulario input.dia-chico { display: inline-block; width: 4.5rem; margin: 0 .3rem; }
+section#contador { margin-top: 2rem; }

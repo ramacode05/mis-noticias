@@ -5,6 +5,7 @@
   <h1>Resumen de {{ nombre_mes }}</h1>
   <div class="acciones no-imprimir">
     <a class="boton" href="{{ url_for('resumen.excel', mes=mes) }}">Bajar en Excel</a>
+    <a class="boton secundario" href="#contador">Mandar al contador</a>
     <button type="button" class="boton secundario" onclick="window.print()">Imprimir</button>
   </div>
 </div>
@@ -66,4 +67,29 @@
   </tbody>
 </table>
 {% endif %}
+
+<section class="formulario ancho no-imprimir" id="contador">
+  <h2>Mandar al contador</h2>
+  <p class="nota">Le llega un mail con este resumen en Excel (ventas, notas de crédito y cobros del mes).
+    No incluye el cierre de mes (gastos, Humberto ni beneficio).</p>
+  {% if not mail_configurado %}
+  <div class="aviso error">Primero configurá el mail en el menú <a href="{{ url_for('mail.configurar') }}">Mail</a>.</div>
+  {% endif %}
+  {% if enviado %}<p>✓ El resumen de {{ nombre_mes }} ya se mandó el {{ enviado[:10]|fecha }} a las {{ enviado[11:16] }}.</p>{% endif %}
+  {% if contador.para %}
+  <form method="post" action="{{ url_for('resumen.enviar_al_contador', mes=mes) }}"
+        onsubmit="return confirm('¿Mandar el resumen de {{ nombre_mes }} a {{ contador.para }}?{% if d.hay_prueba %} OJO: incluye comprobantes de PRUEBA.{% endif %}');">
+    <button type="submit" {% if not mail_configurado %}disabled{% endif %}>{{ 'Volver a mandar' if enviado else 'Mandar' }} el resumen de {{ nombre_mes }} a {{ contador.para }}</button>
+  </form>
+  {% endif %}
+  <form method="post" action="{{ url_for('resumen.configurar_contador') }}" class="contador-config">
+    <input type="hidden" name="mes" value="{{ mes }}">
+    <label>Email del contador <input type="email" name="para" value="{{ contador.para }}" placeholder="contador@ejemplo.com" multiple></label>
+    <label class="check"><input type="checkbox" name="automatico" value="1" {% if contador.automatico %}checked{% endif %}>
+      <strong>Mandarlo solo todos los meses</strong>: el resumen del mes anterior, a partir del día
+      <input type="number" name="dia" min="1" max="28" value="{{ contador.dia }}" class="dia-chico"> de cada mes
+      (solo si ese mes tiene facturas reales).</label>
+    <button type="submit" class="boton secundario">Guardar</button>
+  </form>
+</section>
 {% endblock %}

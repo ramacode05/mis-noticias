@@ -69,7 +69,8 @@ def enviar(para, asunto, texto, adjunto=None, nombre_adjunto=None, adjuntos=()):
     mensaje["Subject"] = asunto
     mensaje.set_content(texto)
     for contenido, nombre in ([(adjunto, nombre_adjunto)] if adjunto else []) + list(adjuntos):
-        mensaje.add_attachment(contenido, maintype="application", subtype="pdf", filename=nombre)
+        subtipo = "vnd.openxmlformats-officedocument.spreadsheetml.sheet" if nombre.endswith(".xlsx") else "pdf"
+        mensaje.add_attachment(contenido, maintype="application", subtype=subtipo, filename=nombre)
     try:
         with smtplib.SMTP_SSL(SERVIDOR, PUERTO, timeout=ESPERA) as servidor:
             servidor.login(usuario, clave)

@@ -134,16 +134,3 @@ def toca_revisar(ahora=None):
     ultima = leer("mp_ultima_revision")
     return not ultima or (ahora or datetime.now()) - datetime.fromisoformat(ultima) >= CADA_CUANTO
 
-
-def revisar_cada_tanto(app, parar):
-    """Hilo de fondo (lo arranca iniciar.py): revisa Mercado Pago mientras el sistema está abierto."""
-    proximo_intento = datetime.min
-    while not parar.wait(60):
-        if datetime.now() < proximo_intento:
-            continue
-        with app.app_context():
-            try:
-                if toca_revisar():
-                    revisar()
-            except Exception:  # sin internet, clave mal, etc.: se vuelve a intentar más tarde
-                proximo_intento = datetime.now() + timedelta(minutes=10)

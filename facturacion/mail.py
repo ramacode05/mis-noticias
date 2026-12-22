@@ -55,8 +55,11 @@ def mail_valido(direccion):
     return bool(re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", direccion))
 
 
-def enviar(para, asunto, texto, adjunto=None, nombre_adjunto=None):
-    """Manda un mail por Gmail. Lanza ErrorMail con el motivo si no se puede."""
+def enviar(para, asunto, texto, adjunto=None, nombre_adjunto=None, adjuntos=()):
+    """Manda un mail por Gmail. Lanza ErrorMail con el motivo si no se puede.
+
+    adjuntos: más PDF, como lista de (contenido, nombre de archivo).
+    """
     usuario, clave = leer("mail_usuario"), leer("mail_clave")
     if not usuario or not clave:
         raise ErrorMail("Falta configurar el mail (menú Mail).")
@@ -65,8 +68,8 @@ def enviar(para, asunto, texto, adjunto=None, nombre_adjunto=None):
     mensaje["To"] = ", ".join(para)
     mensaje["Subject"] = asunto
     mensaje.set_content(texto)
-    if adjunto:
-        mensaje.add_attachment(adjunto, maintype="application", subtype="pdf", filename=nombre_adjunto)
+    for contenido, nombre in ([(adjunto, nombre_adjunto)] if adjunto else []) + list(adjuntos):
+        mensaje.add_attachment(contenido, maintype="application", subtype="pdf", filename=nombre)
     try:
         with smtplib.SMTP_SSL(SERVIDOR, PUERTO, timeout=ESPERA) as servidor:
             servidor.login(usuario, clave)

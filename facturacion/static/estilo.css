@@ -237,3 +237,11 @@ form.en-linea { display: inline; }
 .pagos-hechos { margin-top: 1.5rem; }
 .pagos-hechos summary { cursor: pointer; margin-bottom: .5rem; }
 @media (max-width: 700px) { .pago { grid-template-columns: 1fr; } }
+
+/* Reclamos de deuda */
+.vista-mail { white-space: pre-wrap; background: #f8f9fb; border: 1px solid #e3e3e3; border-radius: 4px; padding: .6rem .8rem; margin-top: .4rem; font-size: .85rem; max-width: 40rem; }
+
+/* Menú: que entre en una línea aunque tenga los contadores */
+header { gap: 1.2rem; }
+header nav a { margin-right: .7rem; white-space: nowrap; }
+header .cerrar-sistema button { white-space: nowrap; }

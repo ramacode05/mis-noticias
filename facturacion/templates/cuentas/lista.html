@@ -3,8 +3,16 @@
 {% block contenido %}
 <div class="encabezado">
   <h1>Cuentas corrientes</h1>
-  <button type="button" class="boton secundario no-imprimir" onclick="window.print()">Imprimir</button>
+  <div class="acciones no-imprimir">
+    <a class="boton secundario" href="{{ url_for('reclamos.ver') }}">Reclamos de deuda por mail</a>
+    <button type="button" class="boton secundario" onclick="window.print()">Imprimir</button>
+  </div>
 </div>
+
+{% if reclamos_pendientes %}
+<div class="aviso aviso-info no-imprimir">Hay <strong>{{ reclamos_pendientes }}</strong> cliente(s) con facturas impagas
+  para reclamar. <a href="{{ url_for('reclamos.ver') }}">Ver y mandar los reclamos</a></div>
+{% endif %}
 
 <form class="busqueda no-imprimir" method="get">
   <label><input type="checkbox" name="todos" value="1" {% if todos %}checked{% endif %} onchange="this.form.submit()"> Mostrar también los clientes que no deben nada</label>

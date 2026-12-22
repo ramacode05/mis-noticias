@@ -12,7 +12,7 @@
     <nav>
       <a href="{{ url_for('facturas.lista') }}">Facturas</a>
       <a href="{{ url_for('cobros.lista') }}">Cobros{% if pagos_para_revisar %} <span class="contador" title="Pagos recibidos para revisar">{{ pagos_para_revisar }}</span>{% endif %}</a>
-      <a href="{{ url_for('cuentas.lista') }}">Cuentas corrientes</a>
+      <a href="{{ url_for('cuentas.lista') }}">Cuentas corrientes{% if reclamos_pendientes %} <span class="contador" title="Clientes para reclamar">{{ reclamos_pendientes }}</span>{% endif %}</a>
       <a href="{{ url_for('cierre.ver') }}">Cierre de mes</a>
       <a href="{{ url_for('resumen.ver') }}">Resumen mensual</a>
       <a href="{{ url_for('clientes.lista') }}">Clientes</a>

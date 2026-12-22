@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block titulo %}Reclamos de deuda{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Reclamos de deuda</h1>
+  <a class="boton secundario" href="{{ url_for('cuentas.lista') }}">Volver a cuentas corrientes</a>
+</div>
+<p class="nota">Mail a los clientes con facturas sin cobrar hace más de {{ c.dias }} días, con las facturas en PDF
+  adjuntas. Solo se reclaman facturas <strong>reales</strong> (con CAE de ARCA), nunca las de prueba.</p>
+
+{% if not mail_configurado %}
+<div class="aviso error">Para mandar reclamos primero configurá el mail en el menú <a href="{{ url_for('mail.configurar') }}">Mail</a>.</div>
+{% endif %}
+
+{% if c.automatico %}
+<div class="aviso aviso-info">Está activado <strong>"mandar solos"</strong>: todos los días, desde las 9, el sistema manda
+  los reclamos que correspondan mientras está abierto. Igual podés mandarlos ahora desde acá.</div>
+{% endif %}
+
+<h2>Clientes para reclamar</h2>
+{% if lista %}
+<form method="post" action="{{ url_for('reclamos.enviar') }}"
+      onsubmit="return confirm('¿Mandar el reclamo por mail a los clientes marcados?');">
+  <table>
+    <thead><tr><th></th><th>Cliente</th><th class="num">Facturas</th><th class="num">Debe</th><th>Más vieja</th><th>Se manda a</th></tr></thead>
+    <tbody>
+    {% for r in lista %}
+      <tr class="{{ '' if r.corresponde else 'inactivo' }}">
+        <td>{% if r.para %}<input type="checkbox" name="cliente" value="{{ r.cliente.id }}" {% if r.corresponde %}checked{% endif %}>{% endif %}</td>
+        <td><a href="{{ url_for('cuentas.cuenta', cliente_id=r.cliente.id) }}">{{ r.cliente.razon_social }}</a>
+          {% if r.motivo %}<br><small class="atrasado">{{ r.motivo|capitalize }}</small>{% endif %}
+          <details><summary><small>Ver el mail</small></summary>
+            <div class="vista-mail"><strong>Asunto:</strong> {{ asunto }}<br><br>{{ r.texto }}</div></details></td>
+        <td class="num">{{ r.facturas|length }}</td>
+        <td class="num"><strong>{{ r.total|pesos }}</strong></td>
+        <td>{{ r.facturas[0].fecha|fecha }} <small class="atrasado">({{ r.dias }} días)</small></td>
+        <td><small>{{ r.para|join(', ') or '—' }}</small>
+          {% if not r.para %}<br><a href="{{ url_for('clientes.editar', id=r.cliente.id) }}"><small>Cargar email</small></a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="acciones pie"><span></span><button type="submit" {% if not mail_configurado %}disabled{% endif %}>Mandar reclamos a los marcados</button></div>
+</form>
+{% else %}
+<p class="vacio">No hay clientes con facturas impagas de más de {{ c.dias }} días. 👍</p>
+{% endif %}
+
+<h2>Configuración</h2>
+<form method="post" action="{{ url_for('reclamos.configurar') }}" class="formulario ancho">
+  <div class="fila">
+    <label>Reclamar las facturas sin cobrar después de <input type="number" name="dias" min="1" max="365" value="{{ c.dias }}"> <small>días desde la fecha de la factura</small></label>
+    <label>No volver a reclamarle al mismo cliente antes de <input type="number" name="cada" min="1" max="365" value="{{ c.cada }}"> <small>días</small></label>
+  </div>
+  <label class="check"><input type="checkbox" name="automatico" value="1" {% if c.automatico %}checked{% endif %}>
+    <strong>Mandar solos, sin preguntarme</strong> (una vez por día, mientras el sistema está abierto)</label>
+  <label>Texto del mail
+    <textarea name="texto" rows="14" id="texto-reclamo">{{ c.texto }}</textarea>
+    <small>{facturas} = la lista de facturas · {total} = lo que debe · {cliente} = nombre del cliente · {empresa} = nombre de la empresa</small>
+  </label>
+  <div class="acciones">
+    <button type="submit">Guardar</button>
+    <button type="button" class="boton secundario" onclick="document.getElementById('texto-reclamo').value = {{ TEXTO|tojson }};">Volver al texto original</button>
+  </div>
+</form>
+
+{% if historial %}
+<h2>Reclamos mandados</h2>
+<table>
+  <thead><tr><th>Fecha</th><th>Cliente</th><th>Facturas</th><th class="num">Total</th><th>Resultado</th></tr></thead>
+  {% for h in historial %}
+  <tr><td class="sin-corte">{{ h.fecha[:10]|fecha }} {{ h.fecha[11:16] }}</td><td>{{ h.razon_social }}</td>
+    <td><small>{{ h.facturas }}</small></td><td class="num">{{ h.total|pesos }}</td>
+    <td>{% if h.error %}<span class="atrasado">No salió: {{ h.error }}</span>{% else %}Enviado a {{ h.para }}{% if h.automatico %} <small>(solo)</small>{% endif %}{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

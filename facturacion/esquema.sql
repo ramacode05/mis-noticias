@@ -200,3 +200,16 @@ CREATE TABLE IF NOT EXISTS comprobantes_importados (
     creado          TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     PRIMARY KEY (cuit, comprobante)
 );
+
+-- ===== Reclamos de deuda mandados por mail =====
+CREATE TABLE IF NOT EXISTS reclamos (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id      INTEGER NOT NULL REFERENCES clientes (id),
+    fecha           TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    para            TEXT NOT NULL DEFAULT '',
+    facturas        TEXT NOT NULL DEFAULT '',   -- "Factura A 00004-00000012, ..."
+    total           INTEGER NOT NULL,
+    automatico      INTEGER NOT NULL DEFAULT 0, -- 1 = lo mandó el sistema solo
+    error           TEXT                        -- por qué no se pudo mandar (NULL si salió bien)
+);
+CREATE INDEX IF NOT EXISTS reclamos_cliente ON reclamos (cliente_id, fecha);

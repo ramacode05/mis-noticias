@@ -56,6 +56,8 @@ facturacion/            Código de la aplicación
   pagos.py              Pagos recibidos (Mercado Pago y extracto del banco): propone a qué facturas
                         corresponde cada pago y lo convierte en cobro con un clic
   mercadopago.py        API de Mercado Pago (solo lectura de pagos) con urllib; revisión automática
+  reclamos.py           Reclamos de deuda por mail (lista para aprobar o "mandar solos" una vez por día)
+  fondo.py              Tareas de fondo mientras está abierto (Mercado Pago cada 30 min, reclamos)
   extracto.py           Lee el extracto bancario (.xlsx, CSV, tabla HTML o .zip) y saca los créditos
   recibidos.py          Lee "Mis Comprobantes → Recibidos" de ARCA (Excel/CSV/zip) para el cierre
   cuentas.py            Cuentas corrientes: saldos de todos los clientes y movimientos de cada uno
@@ -152,6 +154,15 @@ iniciar.bat             Abre el sistema en Windows
   suman justo y NO coinciden solo por importe. Si el importe difiere (ej. retenciones), se puede
   confirmar igual y queda anotada la diferencia en observaciones. Borrar el cobro devuelve el pago
   a pendiente. Medio de cobro nuevo: "Mercado Pago".
+
+## Reclamos de deuda (pedido del usuario)
+
+- Cuentas corrientes → "Reclamos de deuda por mail" (`/reclamos/`); contador rojo en el menú cuando
+  hay clientes para reclamar a mano. Solo facturas REALES (prueba = 0) impagas con más de
+  `reclamo_dias` (30) días desde la fecha. Un mail por cliente con las facturas en PDF (máx. 10) y el
+  texto editable ({facturas} {total} {cliente} {empresa}). No se repite al mismo cliente antes de
+  `reclamo_cada` (15) días (los envíos fallidos no cuentan). "Mandar solos" (`reclamo_automatico`):
+  una vez por día desde las 9 (`fondo.py`). Historial en la tabla `reclamos`.
 
 ## Mejoras propuestas para más adelante
 

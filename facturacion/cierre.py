@@ -7,6 +7,7 @@ Igual que la planilla que usaba el usuario:
   Humberto          = 21% del Resultado
   Beneficio         = Resultado - Humberto
 """
+import json
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -257,3 +258,86 @@ def anual_excel():
     return Response(libro([(f"Cierre {anio}", filas)]),
                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="cierre_{anio}.xlsx"'})
+
+
+# --- Importar comprobantes recibidos de ARCA ("Mis Comprobantes") ---------------------------
+
+def destino_guardado(cuit):
+    fila = get_db().execute("SELECT destino FROM proveedores_arca WHERE cuit = ?", (cuit,)).fetchone()
+    return fila["destino"] if fila else "proveedores"
+
+
+@bp.route("/importar", methods=("GET", "POST"))
+def importar():
+    """Paso 1: subir el archivo de ARCA. Paso 2: ver los comprobantes nuevos y elegir adónde va cada uno."""
+    from . import recibidos
+    from .extracto import ErrorExtracto
+
+    if request.method == "GET":
+        return render_template("cierre/importar.html", filas=None, mes=request.args.get("mes", ""))
+    archivo = request.files.get("archivo")
+    if not archivo or not archivo.filename:
+        flash("Elegí el archivo que bajaste de Mis Comprobantes.", "error")
+        return redirect(url_for("cierre.importar"))
+    try:
+        todos = recibidos.comprobantes(archivo.read(), archivo.filename)
+    except ErrorExtracto as error:
+        flash(str(error), "error")
+        return redirect(url_for("cierre.importar"))
+    db = get_db()
+    nuevos = [c for c in todos if not db.execute(
+        "SELECT 1 FROM comprobantes_importados WHERE cuit = ? AND comprobante = ?",
+        (c["cuit"], c["comprobante"])).fetchone()]
+    for c in nuevos:
+        c["destino"] = destino_guardado(c["cuit"])
+    nuevos.sort(key=lambda c: (c["nombre"].lower(), c["fecha"]))
+    if not nuevos:
+        flash(f"El archivo tiene {len(todos)} comprobante(s) y ya estaban todos cargados.", "ok")
+        return redirect(url_for("cierre.importar"))
+    return render_template("cierre/importar.html", filas=nuevos, repetidos=len(todos) - len(nuevos),
+                           categorias=categorias(), datos=json.dumps(nuevos), mes="")
+
+
+@bp.route("/importar/confirmar", methods=("POST",))
+def importar_confirmar():
+    try:
+        filas = json.loads(request.form.get("datos") or "[]")
+    except ValueError:
+        filas = []
+    validos = {"proveedores", "omitir"} | {f"cat:{c['id']}" for c in categorias()}
+    db = get_db()
+    cuenta = {"proveedores": 0, "categorias": 0, "omitir": 0}
+    meses = []
+    for i, c in enumerate(filas):
+        destino = request.form.get(f"destino_{i}")
+        fecha = leer_fecha(str(c.get("fecha")))
+        if destino not in validos or fecha is None or not isinstance(c.get("total"), int):
+            continue
+        cuit = "".join(ch for ch in str(c.get("cuit")) if ch.isdigit())[:11]
+        nombre, comprobante = str(c.get("nombre"))[:200], str(c.get("comprobante"))[:80]
+        cur = db.execute("INSERT OR IGNORE INTO comprobantes_importados (cuit, comprobante, fecha, total, destino) "
+                         "VALUES (?, ?, ?, ?, ?)", (cuit, comprobante, fecha.isoformat(), c["total"], destino))
+        db.execute("INSERT INTO proveedores_arca (cuit, nombre, destino) VALUES (?, ?, ?) "
+                   "ON CONFLICT (cuit) DO UPDATE SET nombre = excluded.nombre, destino = excluded.destino",
+                   (cuit, nombre, destino))
+        if not cur.rowcount:
+            continue  # ya estaba importado
+        if destino == "proveedores":
+            db.execute("INSERT INTO compras (fecha, proveedor, numero, total, cuit, observaciones) "
+                       "VALUES (?, ?, ?, ?, ?, 'Importada de ARCA')",
+                       (fecha.isoformat(), nombre, comprobante[:50], c["total"], cuit))
+            cuenta["proveedores"] += 1
+        elif destino.startswith("cat:"):
+            db.execute("INSERT INTO gastos_mes (mes, categoria_id, importe) VALUES (?, ?, ?) "
+                       "ON CONFLICT (mes, categoria_id) DO UPDATE SET importe = importe + excluded.importe",
+                       (fecha.strftime("%Y-%m"), int(destino[4:]), c["total"]))
+            cuenta["categorias"] += 1
+        else:
+            cuenta["omitir"] += 1
+        if destino != "omitir":
+            meses.append(fecha.strftime("%Y-%m"))
+    db.commit()
+    flash(f"Listo: {cuenta['proveedores']} a facturas de proveedores, {cuenta['categorias']} sumada(s) a "
+          f"categorías de gastos y {cuenta['omitir']} sin cargar. La próxima vez cada proveedor va "
+          "solo adonde lo mandaste hoy.", "ok")
+    return redirect(url_for("cierre.ver", mes=max(meses) if meses else None))

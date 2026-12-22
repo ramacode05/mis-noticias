@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Importar comprobantes de ARCA{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <h1>Facturas de proveedores desde ARCA</h1>
+  <a class="boton secundario" href="{{ url_for('cierre.ver', mes=mes or None) }}">Volver al cierre</a>
+</div>
+
+{% if filas is none %}
+<div class="formulario">
+  <p>En lugar de cargar a mano las facturas que te hacen los proveedores, bajalas de ARCA y subilas acá:</p>
+  <ol class="pasos">
+    <li>Entrá a <strong>arca.gob.ar</strong> con la clave fiscal y abrí <strong>"Mis Comprobantes"</strong> (a nombre de la empresa).</li>
+    <li>Tocá <strong>"Recibidos"</strong>, elegí el período (por ejemplo, el mes que querés cerrar) y tocá <strong>"Buscar"</strong>.</li>
+    <li>Arriba de la lista, tocá <strong>"Excel"</strong> o <strong>"CSV"</strong> para bajar el archivo.</li>
+    <li>Subilo acá abajo.</li>
+  </ol>
+  <p class="nota">Si subís un período que ya habías subido, los comprobantes repetidos no se vuelven a cargar.</p>
+  <form method="post" enctype="multipart/form-data">
+    <label>Archivo de Mis Comprobantes <input type="file" name="archivo" accept=".xlsx,.xls,.csv,.txt,.zip" required></label>
+    <button type="submit">Leer el archivo</button>
+  </form>
+</div>
+{% else %}
+<p>Encontré <strong>{{ filas|length }}</strong> comprobante(s) nuevo(s){% if repetidos %} ({{ repetidos }} ya estaban cargados){% endif %}.
+  Elegí adónde va cada uno. <strong>Se recuerda por proveedor</strong>: la próxima vez ya viene elegido.</p>
+<p class="nota">Las facturas de luz, gas, teléfono, etc. mandalas a su categoría (por ejemplo Edesur → Luz) para que
+  no se cuenten dos veces. Las que no son gastos de la empresa, "No cargar".</p>
+<form method="post" action="{{ url_for('cierre.importar_confirmar') }}">
+  <input type="hidden" name="datos" value="{{ datos }}">
+  <table>
+    <thead><tr><th>Fecha</th><th>Proveedor</th><th>Comprobante</th><th class="num">Total</th><th>Adónde va</th></tr></thead>
+    <tbody>
+    {% for c in filas %}
+      <tr>
+        <td>{{ c.fecha|fecha }}</td>
+        <td>{{ c.nombre }}<br><small class="nota">CUIT {{ c.cuit }}</small></td>
+        <td>{{ c.comprobante }}</td>
+        <td class="num">{{ c.total|pesos }}</td>
+        <td><select name="destino_{{ loop.index0 }}" data-cuit="{{ c.cuit }}" class="destino">
+          <option value="proveedores" {% if c.destino == 'proveedores' %}selected{% endif %}>Factura de proveedor</option>
+          <optgroup label="Sumar a la categoría">
+            {% for cat in categorias %}<option value="cat:{{ cat.id }}" {% if c.destino == 'cat:' ~ cat.id %}selected{% endif %}>{{ cat.nombre }}</option>{% endfor %}
+          </optgroup>
+          <option value="omitir" {% if c.destino == 'omitir' %}selected{% endif %}>No cargar</option>
+        </select></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="acciones pie">
+    <a href="{{ url_for('cierre.importar') }}">Cancelar</a>
+    <button type="submit">Cargar en el cierre</button>
+  </div>
+</form>
+<script>
+// Al elegir el destino de un comprobante, los demás del mismo proveedor van al mismo lugar.
+document.querySelectorAll('select.destino').forEach(function (s) {
+  s.addEventListener('change', function () {
+    document.querySelectorAll('select.destino[data-cuit="' + s.dataset.cuit + '"]').forEach(function (o) { o.value = s.value; });
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

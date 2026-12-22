@@ -109,6 +109,16 @@ def leer_filas(datos, nombre_archivo=""):
     if not datos:
         raise ErrorExtracto("El archivo está vacío.")
     if datos[:4] == b"PK\x03\x04":
+        try:
+            nombres = zipfile.ZipFile(io.BytesIO(datos)).namelist()
+        except zipfile.BadZipFile:
+            raise ErrorExtracto("El archivo está dañado.")
+        if "xl/workbook.xml" not in nombres:
+            # Un .zip con el archivo adentro (ARCA baja así el CSV de Mis Comprobantes).
+            adentro = [n for n in nombres if n.lower().endswith((".csv", ".txt", ".xlsx"))]
+            if not adentro:
+                raise ErrorExtracto("El .zip no tiene adentro un archivo Excel o CSV.")
+            return leer_filas(zipfile.ZipFile(io.BytesIO(datos)).read(adentro[0]), adentro[0])
         return _filas_xlsx(datos)
     if datos[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
         raise ErrorExtracto("Es un Excel del formato viejo (.xls), que el sistema no puede leer. Abrilo "

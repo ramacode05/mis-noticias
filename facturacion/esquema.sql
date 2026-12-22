@@ -179,3 +179,24 @@ CREATE TABLE IF NOT EXISTS pagos_recibidos (
     UNIQUE (origen, externo)
 );
 CREATE INDEX IF NOT EXISTS pagos_recibidos_estado ON pagos_recibidos (estado);
+
+-- ===== Comprobantes recibidos importados de ARCA ("Mis Comprobantes" → Recibidos) =====
+-- Qué hacer con los comprobantes de cada proveedor (se recuerda la elección):
+--   'proveedores' = va a "Facturas de proveedores" del cierre; 'cat:<id>' = se suma a esa categoría
+--   de gastos; 'omitir' = no se carga.
+CREATE TABLE IF NOT EXISTS proveedores_arca (
+    cuit            TEXT PRIMARY KEY,
+    nombre          TEXT NOT NULL DEFAULT '',
+    destino         TEXT NOT NULL DEFAULT 'proveedores'
+);
+
+-- Comprobantes ya importados (para no cargarlos dos veces si se sube otra vez el mismo período).
+CREATE TABLE IF NOT EXISTS comprobantes_importados (
+    cuit            TEXT NOT NULL,
+    comprobante     TEXT NOT NULL,              -- "Factura A 00002-00001234"
+    fecha           TEXT NOT NULL,
+    total           INTEGER NOT NULL,           -- en centavos (negativo en notas de crédito)
+    destino         TEXT NOT NULL,
+    creado          TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    PRIMARY KEY (cuit, comprobante)
+);

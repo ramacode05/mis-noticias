@@ -56,7 +56,8 @@ facturacion/            Código de la aplicación
   pagos.py              Pagos recibidos (Mercado Pago y extracto del banco): propone a qué facturas
                         corresponde cada pago y lo convierte en cobro con un clic
   mercadopago.py        API de Mercado Pago (solo lectura de pagos) con urllib; revisión automática
-  extracto.py           Lee el extracto bancario (.xlsx, CSV o tabla HTML) y saca los créditos
+  extracto.py           Lee el extracto bancario (.xlsx, CSV, tabla HTML o .zip) y saca los créditos
+  recibidos.py          Lee "Mis Comprobantes → Recibidos" de ARCA (Excel/CSV/zip) para el cierre
   cuentas.py            Cuentas corrientes: saldos de todos los clientes y movimientos de cada uno
   cierre.py             Cierre de mes: ingresos (facturas + efectivo) contra gastos (proveedores +
                         categorías), Humberto 21% y beneficio; planilla anual y Excel
@@ -126,6 +127,11 @@ iniciar.bat             Abre el sistema en Windows
   vencimiento: el usuario no lo quiere) + gastos por categoría
   (`categorias_gasto`, editables, y `gastos_mes`); Resultado = ingresos - gastos;
   **Humberto = siempre 21% del resultado**; Beneficio = resultado - Humberto.
+- "Traerlas de ARCA": se sube el archivo de "Mis Comprobantes → Recibidos" y cada comprobante va a
+  "Facturas de proveedores" (`compras`, con `cuit`), se SUMA a una categoría del mes (ej. Edesur → Luz,
+  para no contar dos veces) o "No cargar". La elección se recuerda por CUIT (`proveedores_arca`) y
+  `comprobantes_importados` evita cargarlos dos veces. NC restan; moneda extranjera × tipo de cambio.
+  Si se borra a mano una compra importada, no vuelve a aparecer al reimportar.
 - "Ver el año": planilla con los
   12 meses (categorías, totales, resultado, Humberto, beneficio) y descarga en Excel.
 

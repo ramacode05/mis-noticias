@@ -46,6 +46,7 @@
 
   <section>
     <h2 class="titulo-rojo" id="proveedores">Facturas de proveedores</h2>
+    <p class="no-imprimir"><a class="boton secundario" href="{{ url_for('cierre.importar', mes=mes) }}">Traerlas de ARCA (Mis Comprobantes)</a></p>
     <div class="formulario ancho">
       {% if compras %}
       <table class="tabla-chica">

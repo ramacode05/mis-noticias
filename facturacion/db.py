@@ -33,6 +33,7 @@ COLUMNAS_NUEVAS = [
     ("facturas", "mail_enviado", "TEXT"),  # cuándo se mandó por mail al cliente
     ("facturas", "mail_para", "TEXT"),     # a qué dirección(es)
     ("facturas", "mail_error", "TEXT"),    # por qué no se pudo mandar (si falló)
+    ("compras", "cuit", "TEXT"),           # CUIT del proveedor (si se importó de ARCA)
 ]
 
 # Índices sobre columnas nuevas: se crean después de agregar las columnas.

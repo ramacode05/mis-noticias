@@ -21,7 +21,7 @@ from flask import (Blueprint, Response, abort, flash, redirect, render_template,
 from . import arca, arca_web, mail
 from .cobros import cobro_de
 from .db import get_db
-from .importes import a_centavos, a_centesimos, calcular_totales, subtotal
+from .importes import a_centavos, a_centesimos, calcular_totales, formato_cantidad, formato_pesos, subtotal
 from .validaciones import CONDICIONES_IVA, formatear_cuit, letra_factura, validar_cliente
 
 bp = Blueprint("facturas", __name__, url_prefix="/facturas")
@@ -117,6 +117,24 @@ def datos_iniciales(cliente_id=None):
             "cliente_id": str(cliente_id or ""), "remito_pto_vta": str(REMITO_PTO_VTA),
             "remito_numero": "", "remito_confirmado": "", "observaciones": "",
             "renglones": []}
+
+
+def datos_para_repetir(factura_id):
+    """Una factura nueva igual a otra: mismo cliente, concepto y renglones; fechas de hoy y sin remito."""
+    db = get_db()
+    f = db.execute("SELECT * FROM facturas WHERE id = ?", (factura_id,)).fetchone()
+    if f is None or es_nota_credito(f):
+        abort(404)
+    datos = datos_iniciales(f["cliente_id"])
+    datos["concepto"] = str(f["concepto"])
+    datos["observaciones"] = f["observaciones"] or ""
+    datos["renglones"] = [
+        {"descripcion": r["descripcion"], "cantidad": formato_cantidad(r["cantidad"]),
+         "precio": formato_pesos(r["precio_unitario"], signo=False)}
+        for r in db.execute("SELECT * FROM factura_renglones WHERE factura_id = ? ORDER BY orden", (factura_id,))]
+    flash(f"Copia de la {NOMBRE_CBTE[f['cbte_tipo']]} {f['punto_venta']:05d}-{f['numero']:08d}: revisá el remito "
+          "y, en el paso siguiente, la patente y los precios.", "ok")
+    return datos
 
 
 def numero_o_none(texto, maximo):
@@ -384,7 +402,9 @@ def lista():
 @bp.route("/nueva", methods=("GET", "POST"))
 def nueva():
     errores, nuevo_cliente = {}, {}
-    if request.method == "GET":
+    if request.method == "GET" and request.args.get("repetir", type=int):
+        datos, paso = datos_para_repetir(request.args.get("repetir", type=int)), 2
+    elif request.method == "GET":
         datos, paso = datos_iniciales(request.args.get("cliente", type=int)), 1
     else:
         datos = leer_formulario(request.form)

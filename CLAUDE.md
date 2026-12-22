@@ -109,6 +109,8 @@ iniciar.bat             Abre el sistema en Windows
 - Códigos ARCA: Factura A = 1, Factura B = 6 (NC A = 3, NC B = 8).
 - Fecha de emisión: ±5 días (productos) o ±10 días (servicios) de hoy, y no anterior a la última del mismo tipo.
 - La factura copia los datos del cliente al emitirse (editar el cliente no cambia facturas viejas).
+- "Repetir esta factura" (en la factura, no en NC): abre "Nueva factura" en el paso 2 con el mismo
+  cliente, concepto, observaciones y renglones; fechas de hoy y remito vacío (`?repetir=<id>`).
 
 ## Envío por mail (pedido del usuario)
 

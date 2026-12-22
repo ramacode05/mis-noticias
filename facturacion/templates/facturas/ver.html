@@ -73,6 +73,10 @@
 
 <div class="acciones pie">
   <a href="{{ url_for('facturas.lista') }}">← Volver a facturas</a>
+  {% if not es_nc %}
+  <a class="boton secundario" href="{{ url_for('facturas.nueva', repetir=f.id) }}"
+     title="Hace una factura nueva igual a esta, con fecha de hoy">Repetir esta factura</a>
+  {% endif %}
   {% if not es_nc and not nota_credito and not cobro %}
   <a class="boton" href="{{ url_for('cobros.nuevo', cliente=f.cliente_id, factura=f.id) }}">Registrar cobro</a>
   <a class="boton secundario" href="{{ url_for('facturas.nota_credito', id=f.id) }}">Hacer nota de crédito (anular)</a>

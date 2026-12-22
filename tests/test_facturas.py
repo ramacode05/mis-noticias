@@ -332,3 +332,27 @@ class ActualizacionBaseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RepetirTest(BaseFacturas):
+    def test_repetir_factura(self):
+        self.confirmar(renglones=(("Int. AB123CD", "", "0"), ("Desarme y Reparación", "1,5", "30.000,50")),
+                       remito_numero="77", fecha=AYER, observaciones="Orden 5")
+        self.assertIn("Repetir esta factura", self.cli.get("/facturas/1").get_data(as_text=True))
+        html = self.cli.get("/facturas/nueva?repetir=1").get_data(as_text=True)
+        self.assertEqual(self.paso_mostrado(html), 2)           # arranca en el receptor (para el remito)
+        self.assertIn("Copia de la Factura A 00002-00000001", html)
+        self.assertIn('value="Desarme y Reparación"', html)
+        self.assertIn('value="1,5"', html)
+        self.assertIn('value="30.000,50"', html)
+        self.assertIn(f'name="fecha" value="{HOY}"', html)
+        self.assertRegex(html, r'name="remito_numero"[^>]*value=""')
+        # Si se confirma tal cual (con otro remito), sale igual a la original con fecha de hoy
+        self.confirmar(renglones=(("Int. AB123CD", "", "0"), ("Desarme y Reparación", "1,5", "30.000,50")))
+        a, b = self.facturas()
+        self.assertEqual((b["total"], b["cliente_id"], b["fecha"]), (a["total"], a["cliente_id"], HOY))
+
+    def test_no_se_repite_una_nota_de_credito(self):
+        self.confirmar()
+        self.cli.post("/facturas/1/nota-credito", data={"fecha": HOY, "token": "nc"})
+        self.assertEqual(self.cli.get("/facturas/nueva?repetir=2").status_code, 404)

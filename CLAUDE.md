@@ -45,6 +45,8 @@ facturacion/            Código de la aplicación
   db.py                 Conexión y creación de la base de datos
   esquema.sql           Tablas de la base
   validaciones.py       Validaciones (CUIT, DNI, etc.)
+  inicio.py             Inicio (tablero: números del mes, "Para hacer", ventas 6 meses, últimas facturas)
+                        y menú lateral por zonas (ZONAS: Ventas, Cobranzas, Administración, Configuración)
   clientes.py           Pantallas de clientes
   conceptos.py          Pantallas de conceptos fijos (plantillas de detalle)
   facturas.py           Facturas A/B: alta en 4 pasos como ARCA, lista, ver, eliminar (solo de prueba);
@@ -186,6 +188,14 @@ iniciar.bat             Abre el sistema en Windows
   (avisa que los datos pueden no ser reales). Condición: impuesto 30 → RI; monotributo → MT; 32 → EX;
   si no, CF. Hay que autorizar el certificado a ese servicio (paso 5 de la pantalla ARCA, con botón
   "Probar el padrón" que busca a la propia empresa). Probado solo con ARCA simulado (tests/test_padron.py).
+
+## Aspecto (pedido del usuario: "toque profesional", quizás venderlo en el futuro)
+
+- Menú lateral por zonas con la marca de la empresa (iniciales + nombre de `EMISOR`, sin "SH"),
+  barra superior con "Zona › Página" y botón "+ Nueva factura", y abajo el modo (ARCA conectado /
+  homologación / modo prueba) y "Cerrar sistema". En pantallas angostas el menú pasa arriba.
+- Para venderlo faltaría: datos de la empresa editables (hoy en emisor.py), usuarios con clave,
+  sacar lo propio de esta empresa (Humberto 21%, categorías) a configuración.
 
 ## Mejoras propuestas para más adelante
 

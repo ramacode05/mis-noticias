@@ -3,34 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Facturación{% endblock %}</title>
+  <title>{% block titulo %}{{ item_activo or 'Inicio' }}{% endblock %} · {{ nombre_empresa }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
 </head>
-<body>
-  <header>
-    <strong>Facturación</strong>
-    <nav>
-      <a href="{{ url_for('facturas.lista') }}">Facturas</a>
-      <a href="{{ url_for('cobros.lista') }}">Cobros{% if pagos_para_revisar %} <span class="contador" title="Pagos recibidos para revisar">{{ pagos_para_revisar }}</span>{% endif %}</a>
-      <a href="{{ url_for('cuentas.lista') }}">Cuentas corrientes{% if reclamos_pendientes %} <span class="contador" title="Clientes para reclamar">{{ reclamos_pendientes }}</span>{% endif %}</a>
-      <a href="{{ url_for('cierre.ver') }}">Cierre de mes</a>
-      <a href="{{ url_for('resumen.ver') }}">Resumen mensual</a>
-      <a href="{{ url_for('clientes.lista') }}">Clientes</a>
-      <a href="{{ url_for('conceptos.lista') }}">Conceptos</a>
-      <a href="{{ url_for('copias.ver') }}">Copias</a>
-      <a href="{{ url_for('arca.ver') }}">ARCA</a>
-      <a href="{{ url_for('mail.configurar') }}">Mail</a>
+<body class="con-menu">
+  <aside class="lateral">
+    <a class="marca" href="{{ url_for('inicio.ver') }}">
+      <span class="marca-logo" aria-hidden="true">{{ iniciales }}</span>
+      <span class="marca-texto"><strong>{{ nombre_empresa }}</strong><small>Gestión y facturación</small></span>
+    </a>
+    <nav class="zonas">
+      {% for zona, items in ZONAS %}
+      <div class="zona">
+        {% if zona %}<div class="zona-titulo">{{ zona }}</div>{% endif %}
+        {% for texto, destino, _, aviso in items %}
+          {% set cantidad = (pagos_para_revisar if aviso == 'pagos_para_revisar' else reclamos_pendientes if aviso == 'reclamos_pendientes' else 0) %}
+          <a href="{{ url_for(destino) }}" class="{{ 'activo' if item_activo == texto else '' }}{{ ' destacado' if destino == 'facturas.nueva' else '' }}"
+             {% if item_activo == texto %}aria-current="page"{% endif %}>
+            <span>{{ texto }}</span>
+            {% if cantidad %}<span class="contador" title="{{ 'Pagos recibidos para revisar' if aviso == 'pagos_para_revisar' else 'Clientes para reclamar' }}">{{ cantidad }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      </div>
+      {% endfor %}
     </nav>
-    <form method="post" action="{{ url_for('cerrar') }}" class="cerrar-sistema"
-          onsubmit="return confirm('¿Cerrar el sistema? Hacelo siempre antes de usarlo en la otra computadora.');">
-      <button type="submit">Cerrar sistema</button>
-    </form>
-  </header>
-  <main>
-    {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
-      <div class="aviso {{ categoria }}">{{ mensaje }}</div>
-    {% endfor %}
-    {% block contenido %}{% endblock %}
-  </main>
+    <div class="lateral-pie">
+      {% set modo = modo_arca() %}
+      <a href="{{ url_for('arca.ver') }}" class="modo modo-{{ modo[1] }}" title="Cómo se están haciendo las facturas">● {{ modo[0] }}</a>
+      <form method="post" action="{{ url_for('cerrar') }}" class="cerrar-sistema"
+            onsubmit="return confirm('¿Cerrar el sistema? Hacelo siempre antes de usarlo en la otra computadora.');">
+        <button type="submit">Cerrar sistema</button>
+      </form>
+    </div>
+  </aside>
+  <div class="contenido">
+    <div class="barra-superior">
+      <div class="migas">{% if zona_activa %}<span>{{ zona_activa }}</span> › {% endif %}<strong>{{ item_activo or 'Inicio' }}</strong></div>
+      <a class="boton boton-chico" href="{{ url_for('facturas.nueva') }}">+ Nueva factura</a>
+    </div>
+    <main>
+      {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
+        <div class="aviso {{ categoria }}">{{ mensaje }}</div>
+      {% endfor %}
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
 </body>
 </html>

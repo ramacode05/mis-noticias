@@ -3,7 +3,7 @@ import os
 import threading
 from datetime import date
 
-from flask import Flask, redirect, render_template, url_for
+from flask import Flask, render_template
 
 
 def create_app(config=None):
@@ -17,7 +17,8 @@ def create_app(config=None):
 
     os.makedirs(app.instance_path, exist_ok=True)
 
-    from . import arca_web, cierre, db, clientes, cobros, conceptos, copias, cuentas, facturas, mail, pagos, reclamos, resumen
+    from . import (arca_web, cierre, db, clientes, cobros, conceptos, copias, cuentas, facturas, inicio, mail,
+                   pagos, reclamos, resumen)
     from .importes import formato_cantidad, formato_pesos
     db.init_app(app)
     app.register_blueprint(clientes.bp)
@@ -32,6 +33,7 @@ def create_app(config=None):
     app.register_blueprint(cierre.bp)
     app.register_blueprint(pagos.bp)
     app.register_blueprint(reclamos.bp)
+    app.register_blueprint(inicio.bp)
 
     # Formatos para mostrar en las páginas.
     app.add_template_filter(formato_pesos, "pesos")
@@ -40,10 +42,6 @@ def create_app(config=None):
                             "fecha")
     app.add_template_filter(lambda f: f"{f['punto_venta']:05d}-{f['numero']:08d}", "nro_cbte")
     app.add_template_filter(lambda f: facturas.NOMBRE_CBTE.get(f["cbte_tipo"], ""), "nombre_cbte")
-
-    @app.route("/")
-    def inicio():
-        return redirect(url_for("facturas.lista"))
 
     @app.route("/cerrar", methods=("POST",))
     def cerrar():

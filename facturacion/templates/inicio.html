@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<div class="bienvenida">
+  <div>
+    <h1>Buen día</h1>
+    <p class="nota">{{ hoy }}</p>
+  </div>
+  <div class="accesos">
+    <a class="acceso" href="{{ url_for('facturas.nueva') }}"><strong>Nueva factura</strong><span>Hacer una factura o repetir una</span></a>
+    <a class="acceso" href="{{ url_for('cobros.nuevo') }}"><strong>Registrar cobro</strong><span>Marcar facturas como cobradas</span></a>
+    <a class="acceso" href="{{ url_for('pagos.ver') }}"><strong>Pagos recibidos</strong><span>Mercado Pago y extracto del banco</span></a>
+    <a class="acceso" href="{{ url_for('cierre.ver') }}"><strong>Cierre de mes</strong><span>Ingresos, gastos y beneficio</span></a>
+  </div>
+</div>
+
+<h2 class="titulo-zona">{{ nombre_mes }}</h2>
+<div class="tarjetas-inicio">
+  <a class="tarjeta-dato" href="{{ url_for('resumen.ver') }}">
+    <span class="dato-titulo">Facturado</span>
+    <span class="dato-valor">{{ t.ventas|pesos }}</span>
+    <span class="dato-pie">{{ t.facturas }} factura(s){% if t.notas_credito %}, {{ t.notas_credito }} nota(s) de crédito{% endif %}{% if t.hay_prueba %} · incluye de prueba{% endif %}</span>
+  </a>
+  <a class="tarjeta-dato" href="{{ url_for('cobros.lista') }}">
+    <span class="dato-titulo">Cobrado</span>
+    <span class="dato-valor">{{ cobrado|pesos }}</span>
+    <span class="dato-pie">{{ cantidad_cobros }} cobro(s) en el mes</span>
+  </a>
+  <a class="tarjeta-dato" href="{{ url_for('cuentas.lista') }}">
+    <span class="dato-titulo">Por cobrar</span>
+    <span class="dato-valor">{{ por_cobrar|pesos }}</span>
+    <span class="dato-pie">{{ clientes_deben }} cliente(s) con saldo</span>
+  </a>
+  <a class="tarjeta-dato {{ 'alerta' if vencido else '' }}" href="{{ url_for('reclamos.ver') }}">
+    <span class="dato-titulo">Deuda de más de 30 días</span>
+    <span class="dato-valor">{{ vencido|pesos }}</span>
+    <span class="dato-pie">{% if clientes_vencidos %}⚠ {{ clientes_vencidos }} cliente(s) atrasado(s){% else %}✔ Nadie atrasado{% endif %}</span>
+  </a>
+</div>
+
+<div class="inicio-columnas">
+  <section class="panel">
+    <h2>Para hacer</h2>
+    {% if tareas %}
+    <ul class="tareas">
+      {% for texto, enlace, boton, tipo in tareas %}
+      <li class="tarea tarea-{{ tipo }}">
+        <span>{{ texto }}</span>
+        <a href="{{ enlace }}" class="boton boton-chico {{ '' if tipo == 'accion' else 'secundario' }}">{{ boton }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="todo-al-dia">✔ Todo al día. No hay nada pendiente.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Ventas de los últimos 6 meses <small>(con IVA, menos notas de crédito)</small></h2>
+    <div class="barras" role="img" aria-label="Ventas por mes">
+      {% for v in ventas %}
+      <div class="barra-mes{{ ' actual' if loop.last else '' }}" title="{{ v.nombre_largo|capitalize }}: {{ v.total|pesos }}">
+        <span class="barra-valor">{% if loop.last or v.alto == 100 %}{{ v.corto }}{% endif %}</span>
+        <span class="barra" style="height: {{ v.alto }}%"></span>
+        <span class="barra-nombre">{{ v.nombre }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <table class="tabla-chica oculto-visual">
+      <caption>Ventas por mes</caption>
+      {% for v in ventas %}<tr><th>{{ v.nombre_largo }}</th><td class="num">{{ v.total|pesos }}</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="encabezado">
+    <h2>Últimas facturas</h2>
+    <a href="{{ url_for('facturas.lista') }}">Ver todas →</a>
+  </div>
+  {% if ultimas %}
+  <table>
+    <thead><tr><th>Fecha</th><th>Comprobante</th><th>Cliente</th><th class="num">Total</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for f in ultimas %}
+      {% set es_nc = f.cbte_tipo in (3, 8) %}
+      <tr>
+        <td>{{ f.fecha|fecha }}</td>
+        <td class="sin-corte"><a href="{{ url_for('facturas.ver', id=f.id) }}">{{ f|nombre_cbte }} {{ f|nro_cbte }}</a></td>
+        <td>{{ f.cliente_razon_social }}</td>
+        <td class="num">{{ ((-1 if es_nc else 1) * f.total)|pesos }}</td>
+        <td>
+          {% if f.prueba %}<span class="etiqueta-prueba">PRUEBA</span>{% endif %}
+          {% if es_nc %}<span class="estado estado-gris">Nota de crédito</span>
+          {% elif f.id in anuladas %}<span class="estado estado-gris">Anulada</span>
+          {% elif f.id in cobradas %}<span class="estado estado-ok">Cobrada</span>
+          {% else %}<span class="estado estado-pendiente">Pendiente</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="vacio">Todavía no hay facturas. <a href="{{ url_for('facturas.nueva') }}">Hacé la primera</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -129,7 +129,10 @@
           {% for codigo, nombre in TIPOS_DOC.items() %}<option value="{{ codigo }}" {% if (nc.tipo_doc or 'CUIT') == codigo %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
         </select>{% if enc.tipo_doc %}<span class="error">{{ enc.tipo_doc }}</span>{% endif %}</div>
         <label>Número</label>
-        <div><input name="nc_nro_doc" value="{{ nc.nro_doc }}" placeholder="Ej: 30-71234567-1" maxlength="20">{% if enc.nro_doc %}<span class="error">{{ enc.nro_doc }}</span>{% endif %}</div>
+        <div>{% if padron_disponible() %}<div class="con-boton"><input name="nc_nro_doc" value="{{ nc.nro_doc }}" placeholder="Ej: 30-71234567-1" maxlength="20">
+          <button type="button" class="rcel-boton" data-padron="nc_" data-url="{{ url_for('clientes.padron') }}">Buscar en ARCA</button></div>
+          <span id="padron-mensaje-nc_" class="padron-mensaje">Escribí el CUIT y tocá "Buscar en ARCA": se completan solos el nombre, el domicilio y la condición de IVA.</span>
+          {% else %}<input name="nc_nro_doc" value="{{ nc.nro_doc }}" placeholder="Ej: 30-71234567-1" maxlength="20">{% endif %}{% if enc.nro_doc %}<span class="error">{{ enc.nro_doc }}</span>{% endif %}</div>
         <label>Domicilio</label><div><input name="nc_domicilio" value="{{ nc.domicilio }}" maxlength="200"></div>
         <label>Localidad</label><div><input name="nc_localidad" value="{{ nc.localidad }}" maxlength="100"></div>
         <label>Email</label><div><input name="nc_email" value="{{ nc.email }}" maxlength="200">{% if enc.email %}<span class="error">{{ enc.email }}</span>{% endif %}</div>
@@ -277,4 +280,5 @@
 </script>
 {% endif %}
 <script src="{{ url_for('static', filename='factura.js') }}"></script>
+<script src="{{ url_for('static', filename='padron.js') }}"></script>
 {% endblock %}

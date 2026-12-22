@@ -32,7 +32,13 @@
       {{ error('tipo_doc') }}
     </label>
     <label>Número
+      {% if padron_disponible() %}
+      <span class="con-boton"><input name="nro_doc" value="{{ formatear_doc(cliente) }}" placeholder="Ej: 20-12345678-6" maxlength="20">
+        <button type="button" class="boton secundario" data-padron="" data-url="{{ url_for('clientes.padron') }}">Buscar en ARCA</button></span>
+      <span id="padron-mensaje-cliente" class="padron-mensaje"><small>Con el CUIT, "Buscar en ARCA" completa el nombre, el domicilio y la condición de IVA.</small></span>
+      {% else %}
       <input name="nro_doc" value="{{ formatear_doc(cliente) }}" placeholder="Ej: 20-12345678-6" maxlength="20">
+      {% endif %}
       {{ error('nro_doc') }}
     </label>
   </div>
@@ -70,6 +76,7 @@
   </div>
 </form>
 
+<script src="{{ url_for('static', filename='padron.js') }}"></script>
 <script>
   // Actualiza la letra de factura al cambiar la condición frente al IVA.
   document.getElementById('condicion_iva').addEventListener('change', function () {

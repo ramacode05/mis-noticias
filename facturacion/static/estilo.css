@@ -248,3 +248,10 @@ header .cerrar-sistema button { white-space: nowrap; }
 .contador-config { margin-top: 1rem; }
 .formulario input.dia-chico { display: inline-block; width: 4.5rem; margin: 0 .3rem; }
 section#contador { margin-top: 2rem; }
+.padron-mensaje { display: block; margin-top: .3rem; font-size: .9rem; }
+.padron-mensaje.ok { color: #1d6b35; }
+.padron-mensaje.error { color: #b42318; }
+.con-boton { display: flex; gap: .5rem; align-items: center; }
+.con-boton input { flex: 1; }
+.con-boton button { white-space: nowrap; }
+.padron-mensaje { font-weight: normal; }

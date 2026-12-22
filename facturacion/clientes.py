@@ -1,10 +1,11 @@
 """Pantallas de clientes: listado con búsqueda, alta y edición."""
 import sqlite3
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 
+from . import arca, arca_web
 from .db import get_db
-from .validaciones import (CONDICIONES_IVA, TIPOS_DOC, formatear_cuit,
+from .validaciones import (CONDICIONES_IVA, TIPOS_DOC, cuit_valido, formatear_cuit,
                            letra_factura, solo_digitos, validar_cliente)
 
 bp = Blueprint("clientes", __name__, url_prefix="/clientes")
@@ -21,7 +22,35 @@ def ayudas_plantillas():
         "TIPOS_DOC": TIPOS_DOC,
         "letra_factura": letra_factura,
         "formatear_doc": lambda c: formatear_cuit(c["nro_doc"]) if c["tipo_doc"] == "CUIT" else c["nro_doc"],
+        "padron_disponible": padron_disponible,
     }
+
+
+def padron_disponible():
+    return arca_web.ambiente_padron() is not None
+
+
+@bp.route("/padron")
+def padron():
+    """Busca un CUIT en el padrón de ARCA. Responde JSON para completar el formulario."""
+    cuit = solo_digitos(request.args.get("cuit") or "")
+    if not cuit_valido(cuit):
+        return jsonify(error="Escribí un CUIT válido (11 números) para buscarlo en ARCA."), 400
+    ambiente = arca_web.ambiente_padron()
+    if not ambiente:
+        return jsonify(error="Para buscar en ARCA primero hay que cargar el certificado (menú ARCA)."), 400
+    try:
+        datos = arca.consultar_padron(arca_web.instancia(), ambiente, cuit)
+    except arca.ErrorArca as error:
+        return jsonify(error=str(error)), 502
+    existente = get_db().execute("SELECT id, razon_social FROM clientes WHERE nro_doc = ?", (cuit,)).fetchone()
+    if existente:
+        datos["avisos"].insert(0, f"Ya hay un cliente con este CUIT: «{existente['razon_social']}».")
+    if ambiente == "homologacion":
+        datos["avisos"].append("Consulta hecha en homologación (prueba de ARCA): los datos pueden no ser reales.")
+    datos["nro_doc"] = formatear_cuit(cuit)
+    datos["condicion"] = CONDICIONES_IVA[datos["condicion_iva"]]
+    return jsonify(datos)
 
 
 @bp.route("/")

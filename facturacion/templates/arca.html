@@ -108,6 +108,25 @@
   <form method="post" action="{{ url_for('arca.probar', ambiente=clave) }}">
     <button type="submit" class="boton secundario" {% if not a.estado.certificado %}disabled{% endif %}>Probar conexión con ARCA</button>
   </form>
+
+  <h3>5. (Opcional) Buscar clientes en el padrón de ARCA</h3>
+  <p class="nota">Sirve para que, al cargar un cliente nuevo, el botón <strong>"Buscar en ARCA"</strong> complete solo la razón
+     social, el domicilio y la condición frente al IVA con el CUIT. Hay que autorizar el mismo certificado a un servicio más:</p>
+  {% if clave == 'homologacion' %}
+  <ol>
+    <li>En <strong>WSASS</strong> → <strong>"Crear autorización a servicio"</strong>: certificado <code>{{ alias }}</code>, CUIT representada
+        la de la empresa, servicio <strong>ws_sr_constancia_inscripcion - Consulta de Constancia de Inscripción</strong>. Confirmá.</li>
+  </ol>
+  {% else %}
+  <ol>
+    <li>En <strong>"Administrador de Relaciones de Clave Fiscal"</strong> → "Nueva Relación" → Buscar → ARCA → WebServices →
+        <strong>"Consulta de Constancia de Inscripción"</strong> (ws_sr_constancia_inscripcion). En "Representante" elegí el
+        computador fiscal <code>{{ alias }}</code>. Confirmá.</li>
+  </ol>
+  {% endif %}
+  <form method="post" action="{{ url_for('arca.probar_padron', ambiente=clave) }}">
+    <button type="submit" class="boton secundario" {% if not a.estado.certificado %}disabled{% endif %}>Probar el padrón (busca a la empresa)</button>
+  </form>
 </div>
 {% endfor %}
 

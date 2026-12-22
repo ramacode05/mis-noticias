@@ -33,11 +33,16 @@ AMBIENTES = {"homologacion": "Homologación (prueba de ARCA, sin validez fiscal)
              "produccion": "Producción (facturas reales)"}
 URLS = {
     "homologacion": {"wsaa": "https://wsaahomo.afip.gov.ar/ws/services/LoginCms",
-                     "wsfe": "https://wswhomo.afip.gov.ar/wsfev1/service.asmx"},
+                     "wsfe": "https://wswhomo.afip.gov.ar/wsfev1/service.asmx",
+                     "padron": "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA5"},
     "produccion": {"wsaa": "https://wsaa.afip.gov.ar/ws/services/LoginCms",
-                   "wsfe": "https://servicios1.afip.gov.ar/wsfev1/service.asmx"},
+                   "wsfe": "https://servicios1.afip.gov.ar/wsfev1/service.asmx",
+                   "padron": "https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA5"},
 }
 SERVICIO = "wsfe"
+SERVICIO_PADRON = "ws_sr_constancia_inscripcion"   # "Consulta de constancia de inscripción"
+NOMBRE_SERVICIO = {SERVICIO: "wsfe - Facturación Electrónica",
+                   SERVICIO_PADRON: "ws_sr_constancia_inscripcion - Consulta de Constancia de Inscripción"}
 ALIAS = "facturacion"   # nombre del "computador fiscal" en ARCA
 ESPERA = 60             # segundos máximos esperando respuesta de ARCA
 ARGENTINA = timezone(timedelta(hours=-3))
@@ -179,14 +184,14 @@ def _falla_soap(raiz):
 
 # --- WSAA: ticket de acceso --------------------------------------------------------------
 
-def pedido_de_acceso(ahora=None):
+def pedido_de_acceso(ahora=None, servicio=SERVICIO):
     """El TRA (ticket request) que se firma y se manda al WSAA."""
     ahora = ahora or datetime.now(ARGENTINA)
     return (f'<?xml version="1.0" encoding="UTF-8"?><loginTicketRequest version="1.0"><header>'
             f"<uniqueId>{int(ahora.timestamp())}</uniqueId>"
             f"<generationTime>{(ahora - timedelta(minutes=10)).isoformat(timespec='seconds')}</generationTime>"
             f"<expirationTime>{(ahora + timedelta(minutes=10)).isoformat(timespec='seconds')}</expirationTime>"
-            f"</header><service>{SERVICIO}</service></loginTicketRequest>")
+            f"</header><service>{servicio}</service></loginTicketRequest>")
 
 
 def firmar(tra, clave_pem, certificado_pem):
@@ -199,12 +204,20 @@ def firmar(tra, clave_pem, certificado_pem):
     return base64.b64encode(cms).decode()
 
 
-def ticket(instance, ambiente, ahora=None):
+def _ruta_ticket(instance, ambiente, servicio):
+    """Cada servicio de ARCA tiene su propio permiso de acceso (el de wsfe queda en ticket.json)."""
+    r = rutas(instance, ambiente)
+    return r["ticket"] if servicio == SERVICIO else os.path.join(carpeta(instance, ambiente),
+                                                                 f"ticket_{servicio}.json")
+
+
+def ticket(instance, ambiente, ahora=None, servicio=SERVICIO):
     """Devuelve (token, sign). Reusa el ticket guardado mientras siga vigente."""
     ahora = ahora or datetime.now(ARGENTINA)
     r = rutas(instance, ambiente)
-    if os.path.exists(r["ticket"]):
-        with open(r["ticket"], encoding="utf-8") as f:
+    archivo_ticket = _ruta_ticket(instance, ambiente, servicio)
+    if os.path.exists(archivo_ticket):
+        with open(archivo_ticket, encoding="utf-8") as f:
             guardado = json.load(f)
         if datetime.fromisoformat(guardado["vence"]) > ahora + timedelta(minutes=5):
             return guardado["token"], guardado["sign"]
@@ -214,7 +227,7 @@ def ticket(instance, ambiente, ahora=None):
         clave = f.read()
     with open(r["certificado"], "rb") as f:
         certificado = f.read()
-    cms = firmar(pedido_de_acceso(ahora), clave, certificado)
+    cms = firmar(pedido_de_acceso(ahora, servicio), clave, certificado)
     cuerpo = ('<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" '
               'xmlns:wsaa="http://wsaa.view.sua.dvadac.desein.afip.gov"><soapenv:Header/><soapenv:Body>'
               f"<wsaa:loginCms><wsaa:in0>{cms}</wsaa:in0></wsaa:loginCms></soapenv:Body></soapenv:Envelope>")
@@ -226,6 +239,11 @@ def ticket(instance, ambiente, ahora=None):
                             "guardado (pasa si se borró el archivo del ticket). Esperá unos minutos "
                             "(hasta 12 horas en el peor caso) y probá de nuevo.")
         if "Computador no autorizado" in falla or "no autorizado" in falla.lower():
+            if servicio == SERVICIO_PADRON:
+                raise ErrorArca(
+                    "ARCA todavía no autoriza este certificado a consultar el padrón. Falta autorizarlo al "
+                    f"servicio \"{NOMBRE_SERVICIO[servicio]}\" (se hace igual que con el de factura "
+                    "electrónica: está explicado en la pantalla ARCA). " + falla)
             raise ErrorArca("ARCA no autoriza este certificado para facturar. Falta el paso de "
                             "autorizar el servicio de factura electrónica (wsfe). " + falla)
         raise ErrorArca(f"ARCA rechazó la identificación: {falla}")
@@ -233,7 +251,7 @@ def ticket(instance, ambiente, ahora=None):
     token, sign = _texto(respuesta, "token"), _texto(respuesta, "sign")
     if not token or not sign:
         raise ErrorArca("ARCA no devolvió el permiso de acceso. Probá de nuevo en unos minutos.")
-    with open(r["ticket"], "w", encoding="utf-8") as f:
+    with open(archivo_ticket, "w", encoding="utf-8") as f:
         json.dump({"token": token, "sign": sign, "vence": _texto(respuesta, "expirationTime")}, f)
     return token, sign
 
@@ -368,3 +386,71 @@ def solicitar_cae(instance, ambiente, c, numero, asociada=None):
         raise ErrorArca("ARCA rechazó el comprobante: " + "; ".join(motivos))
     return {"cae": _texto(detalle, "CAE"), "cae_vto": _fecha_iso(_texto(detalle, "CAEFchVto")),
             "observaciones": observaciones}
+
+
+# --- Padrón: Constancia de inscripción (ws_sr_constancia_inscripcion) ---------------------
+
+NS_PADRON = "http://a5.soap.ws.server.puc.sr/"
+IMPUESTO_IVA, IMPUESTO_IVA_EXENTO, IMPUESTO_MONOTRIBUTO = 30, 32, 20
+
+
+def _impuestos(raiz, grupo):
+    elemento = _buscar(raiz, grupo)
+    if elemento is None:
+        return set()
+    return {int(_texto(i, "idImpuesto")) for i in elemento.iter()
+            if i.tag.rsplit("}", 1)[-1] == "impuesto" and _texto(i, "idImpuesto").isdigit()}
+
+
+def datos_padron(raiz, cuit):
+    """Arma los datos del cliente a partir de la respuesta de getPersona_v2."""
+    generales = _buscar(raiz, "datosGenerales")
+    error_constancia = _buscar(raiz, "errorConstancia")
+    fuente = generales if generales is not None else error_constancia
+    if fuente is None:
+        raise ErrorArca(f"ARCA no tiene datos del CUIT {cuit}.")
+    nombre = _texto(fuente, "razonSocial") or " ".join(
+        x for x in (_texto(fuente, "apellido"), _texto(fuente, "nombre")) if x)
+    domicilio = _buscar(generales, "domicilioFiscal") if generales is not None else None
+    direccion = localidad = ""
+    if domicilio is not None:
+        direccion = _texto(domicilio, "direccion")
+        partes = [_texto(domicilio, "localidad"), _texto(domicilio, "descripcionProvincia")]
+        localidad = ", ".join(p for p in partes if p)
+        if _texto(domicilio, "codPostal"):
+            localidad = f"{localidad} ({_texto(domicilio, 'codPostal')})" if localidad else _texto(domicilio, "codPostal")
+
+    general, monotributo = _impuestos(raiz, "datosRegimenGeneral"), _impuestos(raiz, "datosMonotributo")
+    if IMPUESTO_IVA in general:
+        condicion = "RI"
+    elif monotributo or _buscar(raiz, "datosMonotributo") is not None:
+        condicion = "MT"
+    elif IMPUESTO_IVA_EXENTO in general:
+        condicion = "EX"
+    else:
+        condicion = "CF"
+
+    avisos = []
+    estado = _texto(generales, "estadoClave") if generales is not None else ""
+    if estado and estado.upper() != "ACTIVO":
+        avisos.append(f"Ojo: en ARCA el CUIT figura como {estado}.")
+    if condicion == "CF":
+        avisos.append("No figura inscripto en IVA ni en el monotributo: se cargó como Consumidor Final.")
+    return {"razon_social": nombre, "condicion_iva": condicion, "tipo_doc": "CUIT", "nro_doc": cuit,
+            "domicilio": direccion, "localidad": localidad, "avisos": avisos}
+
+
+def consultar_padron(instance, ambiente, cuit):
+    """Datos de un CUIT según ARCA (razón social, domicilio fiscal y condición frente al IVA)."""
+    token, sign = ticket(instance, ambiente, servicio=SERVICIO_PADRON)
+    cuerpo = ('<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" '
+              f'xmlns:a5="{NS_PADRON}"><soapenv:Header/><soapenv:Body><a5:getPersona_v2>'
+              f"<token>{token}</token><sign>{sign}</sign><cuitRepresentada>{EMISOR['cuit']}</cuitRepresentada>"
+              f"<idPersona>{cuit}</idPersona></a5:getPersona_v2></soapenv:Body></soapenv:Envelope>")
+    raiz = _xml(_post(URLS[ambiente]["padron"], cuerpo, ""))
+    falla = _falla_soap(raiz)
+    if falla:
+        if "no existe" in falla.lower() or "inexistente" in falla.lower():
+            raise ErrorArca(f"ARCA no encontró el CUIT {cuit}. Revisá el número.")
+        raise ErrorArca(f"ARCA respondió con un error: {falla}")
+    return datos_padron(raiz, cuit)

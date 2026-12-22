@@ -67,7 +67,8 @@ facturacion/            Código de la aplicación
   resumen.py            Resumen mensual (ventas, cobros, detalle) y descarga en Excel y envío al contador
   excel.py              Arma archivos .xlsx con la biblioteca estándar de Python (zip + XML)
   arca.py               Cliente de ARCA: clave/CSR/certificado, WSAA (ticket, se reusa 12 h) y WSFEv1
-                        (último autorizado, FECAESolicitar, FECompConsultar), SOAP con urllib
+                        (último autorizado, FECAESolicitar, FECompConsultar), padrón (constancia de
+                        inscripción), SOAP con urllib
   arca_web.py           Pantalla "ARCA" (pasos del certificado, punto de venta, probar, activar) y
                         emisión con CAE (con recuperación si se corta la comunicación)
   mail.py               Envío de facturas por Gmail (SMTP + contraseña de aplicación) y pantalla "Mail"
@@ -176,12 +177,20 @@ iniciar.bat             Abre el sistema en Windows
   contador_dia (5); se anota `contador_enviado_<AAAA-MM>`. "Mandarlo solo": desde ese día manda el mes
   anterior una sola vez, solo si tiene facturas reales (prueba = 0); lo hace `fondo.py` desde las 9.
 
+## Padrón de ARCA (búsqueda de clientes por CUIT)
+
+- Botón "Buscar en ARCA" junto al número en "Nuevo/Editar cliente" y en el alta rápida del paso 2
+  (`static/padron.js` → `/clientes/padron?cuit=` JSON). Se ve solo si hay certificado de ARCA.
+- Servicio `ws_sr_constancia_inscripcion` (getPersona_v2, personaServiceA5), con su propio ticket
+  (`ticket_ws_sr_constancia_inscripcion.json`). Usa producción si tiene certificado, si no homologación
+  (avisa que los datos pueden no ser reales). Condición: impuesto 30 → RI; monotributo → MT; 32 → EX;
+  si no, CF. Hay que autorizar el certificado a ese servicio (paso 5 de la pantalla ARCA, con botón
+  "Probar el padrón" que busca a la propia empresa). Probado solo con ARCA simulado (tests/test_padron.py).
+
 ## Mejoras propuestas para más adelante
 
 - Producción: crear en ARCA el punto de venta "RECE para aplicativo y web services" (00002/00003
   son de la web y no sirven) y cargarlo en la pantalla ARCA.
-- Con el certificado de ARCA (etapa 10): consultar el padrón por CUIT para completar razón social,
-  domicilio y condición frente al IVA al cargar un cliente nuevo (como hace RCEL).
 - Notas de crédito parciales (por una parte de la factura): hoy solo por el total.
 - Retenciones en los cobros (IIBB, Ganancias, IVA, SUSS): las empresas grandes suelen retener al
   pagar y el importe recibido es menor al total. Preguntar al usuario si le pasa.

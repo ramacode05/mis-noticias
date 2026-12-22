@@ -12,6 +12,7 @@ from flask import (Blueprint, Response, current_app, flash, redirect, render_tem
 
 from . import arca
 from .db import get_db
+from .emisor import EMISOR
 
 bp = Blueprint("arca", __name__, url_prefix="/arca")
 
@@ -49,6 +50,14 @@ def ambiente_activo():
     """El ambiente de ARCA en uso, o None si se factura en modo prueba del sistema."""
     ambiente = leer("arca_ambiente")
     return ambiente if listo(ambiente) else None
+
+
+def ambiente_padron():
+    """Dónde consultar el padrón: producción si tiene certificado (datos reales), si no homologación."""
+    for ambiente in ("produccion", "homologacion"):
+        if arca.estado(instancia(), ambiente)["certificado"]:
+            return ambiente
+    return None
 
 
 # --- Emisión -----------------------------------------------------------------------------
@@ -172,6 +181,22 @@ def probar(ambiente):
     return render_template("arca.html", **datos_pantalla(),
                            prueba={"ambiente": ambiente, "pasos": pasos,
                                    "ok": all(ok for _, ok, _ in pasos)})
+
+
+@bp.route("/<ambiente>/probar-padron", methods=("POST",))
+def probar_padron(ambiente):
+    """Prueba la consulta al padrón buscando el CUIT de la propia empresa."""
+    if ambiente not in arca.AMBIENTES:
+        return redirect(url_for("arca.ver"))
+    try:
+        datos = arca.consultar_padron(instancia(), ambiente, EMISOR["cuit"])
+        pasos = [("Padrón de ARCA", True, f"Encontró {datos['razon_social']} ({datos['domicilio']}"
+                  f"{' - ' + datos['localidad'] if datos['localidad'] else ''}). Ya se puede usar "
+                  "\"Buscar en ARCA\" al cargar clientes.")]
+    except arca.ErrorArca as error:
+        pasos = [("Padrón de ARCA", False, str(error))]
+    return render_template("arca.html", **datos_pantalla(),
+                           prueba={"ambiente": ambiente, "pasos": pasos, "ok": pasos[0][1]})
 
 
 @bp.route("/activar", methods=("POST",))

@@ -40,11 +40,11 @@
   <div class="contenido">
     <div class="barra-superior">
       <div class="migas">{% if zona_activa %}<span>{{ zona_activa }}</span> › {% endif %}<strong>{{ item_activo or 'Inicio' }}</strong></div>
-      <a class="boton boton-chico" href="{{ url_for('facturas.nueva') }}">+ Nueva factura</a>
+      {% if request.endpoint not in ('facturas.nueva', 'facturas.lista') %}<a class="boton boton-chico" href="{{ url_for('facturas.nueva') }}">+ Nueva factura</a>{% endif %}
     </div>
     <main>
       {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
-        <div class="aviso {{ categoria }}">{% if categoria == 'ok' %}{{ tilde() }}{% endif %}<span>{{ mensaje }}</span></div>
+        <div class="aviso {{ 'atencion' if categoria == 'aviso' else categoria }}">{% if categoria == 'ok' %}{{ tilde() }}{% endif %}<span>{{ mensaje }}</span></div>
       {% endfor %}
       {% block contenido %}{% endblock %}
     </main>

@@ -14,7 +14,7 @@ class InicioTest(BaseFacturas):
         self.confirmar()
         html = self.cli.get("/").get_data(as_text=True)
         self.assertIn("Factura A 00002-00000001", html)
-        self.assertIn("Pendiente", html)
+        self.assertIn("A COBRAR", html)
         self.assertIn("$ 72.600,00", html)                     # facturado y por cobrar
         html = self.cli.get("/clientes/nuevo").get_data(as_text=True)
         self.assertIn("<span>Ventas</span> › <strong>Clientes</strong>", html)

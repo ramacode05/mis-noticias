@@ -92,10 +92,10 @@
         <td class="num">{{ ((-1 if es_nc else 1) * f.total)|pesos }}</td>
         <td>
           {% if f.prueba %}<span class="etiqueta-prueba">PRUEBA</span>{% endif %}
-          {% if es_nc %}<span class="estado estado-gris">Nota de crédito</span>
-          {% elif f.id in anuladas %}<span class="estado estado-gris">Anulada</span>
-          {% elif f.id in cobradas %}<span class="estado estado-ok">Cobrada</span>
-          {% else %}<span class="estado estado-pendiente">Pendiente</span>{% endif %}
+          {% if es_nc %}<span class="etiqueta-nc">NOTA DE CRÉDITO</span>
+          {% elif f.id in anuladas %}<span class="etiqueta-anulada">ANULADA</span>
+          {% elif f.id in cobradas %}<span class="etiqueta-cobrada">COBRADA</span>
+          {% else %}<span class="etiqueta-pendiente">A COBRAR</span>{% endif %}
         </td>
       </tr>
     {% endfor %}

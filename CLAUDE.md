@@ -201,6 +201,13 @@ iniciar.bat             Abre el sistema en Windows
   (`static/animaciones.js`), tarjetas que se levantan al pasar el mouse, contadores rojos que laten,
   tilde que se dibuja en los avisos OK, íconos SVG propios (`templates/_iconos.html`) y favicon con las
   iniciales. Todo se apaga con "reducir movimiento" de Windows y al imprimir. Sin librerías.
+- Diseño unificado (bloque "PULIDO GENERAL" al final de estilo.css, con variables de color en :root): listados
+  en tarjetas con encabezados en mayúsculas chicas, botones/campos redondeados con foco azul, avisos con ícono
+  (clases ok, error, atencion, aviso-info; el flash "aviso" se muestra como "atencion"), etiquetas de estado
+  iguales en todo el sistema (etiqueta-prueba, -cobrada, -anulada, -pendiente "A COBRAR", -nc), pantallas vacías
+  con ícono. La lista de facturas tiene columna Estado (y Remito solo si alguna lo tiene); la ficha de la factura
+  parece un comprobante (cliente, total y estado arriba, datos con rótulos); los pasos de ARCA son una línea de
+  tiempo que se pone verde al completar cada paso.
 - Para venderlo faltaría: datos de la empresa editables (hoy en emisor.py), usuarios con clave,
   sacar lo propio de esta empresa (Humberto 21%, categorías) a configuración.
 
